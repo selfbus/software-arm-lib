@@ -5,6 +5,7 @@
 # C_STANDARD/CXX_STANDARD and C_EXTENSIONS/CXX_EXTENSIONS into -std=..., every target then builds with the default
 # standard of the compiler. With a forced compiler CMake derives the default standard from the version
 # (Compiler/GNU-<LANG>.cmake), so this file only sets CMAKE_<LANG>_COMPILER_VERSION for C and CXX from -dumpfullversion.
+# The toolchain files also use CMAKE_C_COMPILER_VERSION for the version in their configure messages.
 # If a compiler gives no answer, the version stays unset and CMake adds no -std (as before) with a warning.
 
 function(_sb_set_compiler_version lang)
