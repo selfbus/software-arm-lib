@@ -23,8 +23,9 @@ cmake_minimum_required(VERSION 3.28)
 #
 # The compiler version (CMAKE_C_COMPILER_VERSION, from compiler_version.cmake) is reported
 # at configure time. Reference compiler is Arm GNU Toolchain 14.2.rel1; an older compiler
-# (e.g. 13.2.1 of MCUXpresso 24.9) only triggers a warning, it stays usable. The message
-# may appear several times per configure (the file is read again for each try_compile).
+# (e.g. 13.2.1 of MCUXpresso 24.9) is named in a status message, it stays usable. The
+# messages may appear several times per configure (the file is read again for each
+# try_compile).
 #
 # Usage: cmake -DCMAKE_TOOLCHAIN_FILE=path/to/arm-none-eabi.cmake ...
 #
@@ -96,9 +97,9 @@ include("${FLAGS_DIR}/compiler_version.cmake")
 if(CMAKE_C_COMPILER_VERSION)
     message(STATUS "Toolchain from ${_sb_toolchain_source}: ${TOOLCHAIN_PREFIX} (GCC ${CMAKE_C_COMPILER_VERSION})")
     if(CMAKE_C_COMPILER_VERSION VERSION_LESS 14.2)
-        message(WARNING "arm-none-eabi-gcc ${CMAKE_C_COMPILER_VERSION} is older than the reference compiler "
-                        "Arm GNU Toolchain 14.2.rel1. Set ARM_TOOLCHAIN_PATH to its directory "
-                        "to get the reference build.")
+        message(STATUS "arm-none-eabi-gcc ${CMAKE_C_COMPILER_VERSION} is older than the reference compiler "
+                       "Arm GNU Toolchain 14.2.rel1. Set ARM_TOOLCHAIN_PATH to its directory "
+                       "to get the reference build.")
     endif()
 else()
     message(STATUS "Toolchain from ${_sb_toolchain_source}: ${TOOLCHAIN_PREFIX}")
