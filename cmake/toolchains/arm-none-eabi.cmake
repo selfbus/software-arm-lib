@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.28)
 #
 # Unlike arm-none-eabi_mcuxpresso.cmake this file does not require an MCUXpresso
 # installation (no LinkServer binaries, no version check). It uses the same
-# compiler/linker/assembler flags (arm-none-eabi_mcuxpresso/flags_*.cmake), so
+# compiler/linker/assembler flags (arm-none-eabi_lpc11xx/flags_*.cmake), so
 # the generated code is identical when the same compiler is used.
 #
 # The toolchain directory (the one containing bin/arm-none-eabi-gcc) is taken from
@@ -17,7 +17,7 @@ cmake_minimum_required(VERSION 3.28)
 #
 # The compiler detection is skipped (*_COMPILER_FORCED). With a forced compiler CMake
 # derives the default standard from the compiler version (Compiler/GNU-<LANG>.cmake);
-# arm-none-eabi_mcuxpresso/compiler_version.cmake sets that version, so
+# arm-none-eabi_lpc11xx/compiler_version.cmake sets that version, so
 # C_STANDARD/CXX_STANDARD and C_EXTENSIONS/CXX_EXTENSIONS result in -std=... as with a
 # detected compiler.
 #
@@ -92,7 +92,7 @@ endforeach()
 # The compiler detection is skipped (FORCED), so the compiler version is set by
 # compiler_version.cmake (it asks the compiler once)
 set(TOOLCHAIN_DIR "${CMAKE_CURRENT_LIST_DIR}")
-set(FLAGS_DIR "${TOOLCHAIN_DIR}/arm-none-eabi_mcuxpresso")
+set(FLAGS_DIR "${TOOLCHAIN_DIR}/arm-none-eabi_lpc11xx")
 include("${FLAGS_DIR}/compiler_version.cmake")
 if(CMAKE_C_COMPILER_VERSION)
     message(STATUS "Toolchain from ${_sb_toolchain_source}: ${TOOLCHAIN_PREFIX} (GCC ${CMAKE_C_COMPILER_VERSION})")
