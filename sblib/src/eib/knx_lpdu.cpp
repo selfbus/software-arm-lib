@@ -18,6 +18,24 @@ constexpr uint8_t LPDU_DESTINATION_LOW_BYTE = 4;
 constexpr uint8_t MASK_REPEATED = 1 << 5;
 constexpr uint8_t MASK_FRAMETYPE = 1 << 7;
 
+// An extended frame has the extended control field (CTRLE) in octet 1, its addresses follow one octet later
+// (KNX 03_02_02 v01.03.03 2.2.5.1, p. 29)
+constexpr uint8_t LPDU_EXTENDED_ADDRESS_OFFSET = 1;
+
+/**
+ * Offset of the address octets of a telegram from those of a standard frame
+ * @param telegram Pointer to the telegram buffer, the frame type must be set
+ * @return 0 for a standard frame, 1 for an extended frame
+ */
+static uint8_t addressOffset(const uint8_t* telegram)
+{
+    if (frameType(telegram) == FRAME_EXTENDED)
+    {
+        return LPDU_EXTENDED_ADDRESS_OFFSET;
+    }
+    return 0;
+}
+
 void initLpdu(uint8_t* telegram, const KNXPriority newPriority, const bool newRepeated, const KNXFrameType newFrameType)
 {
     telegram[LPDU_CONTROL_BYTE] = 0xB0;
@@ -64,24 +82,29 @@ void setPriority(uint8_t* telegram, const KNXPriority newPriority)
 
 uint16_t senderAddress(const uint8_t* telegram)
 {
-    return static_cast<uint16_t>(telegram[LPDU_SENDER_HIGH_BYTE] << 8 | telegram[LPDU_SENDER_LOW_BYTE]);
+    const uint8_t offset = addressOffset(telegram);
+    return static_cast<uint16_t>(telegram[LPDU_SENDER_HIGH_BYTE + offset] << 8 |
+                                 telegram[LPDU_SENDER_LOW_BYTE + offset]);
 }
 
 void setSenderAddress(uint8_t* telegram, const uint16_t newSenderAddress)
 {
-    telegram[LPDU_SENDER_HIGH_BYTE] = HIGH_BYTE(newSenderAddress);
-    telegram[LPDU_SENDER_LOW_BYTE] = lowByte(newSenderAddress);
+    const uint8_t offset = addressOffset(telegram);
+    telegram[LPDU_SENDER_HIGH_BYTE + offset] = HIGH_BYTE(newSenderAddress);
+    telegram[LPDU_SENDER_LOW_BYTE + offset] = lowByte(newSenderAddress);
 }
 
 uint16_t destinationAddress(const uint8_t* telegram)
 {
-    return makeWord(telegram[LPDU_DESTINATION_HIGH_BYTE], telegram[LPDU_DESTINATION_LOW_BYTE]);
+    const uint8_t offset = addressOffset(telegram);
+    return makeWord(telegram[LPDU_DESTINATION_HIGH_BYTE + offset], telegram[LPDU_DESTINATION_LOW_BYTE + offset]);
 }
 
 void setDestinationAddress(uint8_t* telegram, const uint16_t newDestinationAddress)
 {
-    telegram[LPDU_DESTINATION_HIGH_BYTE] = HIGH_BYTE(newDestinationAddress);
-    telegram[LPDU_DESTINATION_LOW_BYTE] = lowByte(newDestinationAddress);
+    const uint8_t offset = addressOffset(telegram);
+    telegram[LPDU_DESTINATION_HIGH_BYTE + offset] = HIGH_BYTE(newDestinationAddress);
+    telegram[LPDU_DESTINATION_LOW_BYTE + offset] = lowByte(newDestinationAddress);
 }
 
 KNXFrameType frameType(const uint8_t* telegram)

@@ -111,28 +111,36 @@ void setPriority(uint8_t* telegram, KNXPriority newPriority);
 
 /**
  * Get the sender address from a telegram
- * @param telegram Pointer to the telegram buffer
+ * @details Octets 1/2 (sender) and 3/4 (destination) of a standard frame, octets 2/3 and 4/5 of an
+ *          extended frame (KNX 03_02_02 v01.03.03 2.2.4.1, p. 27, and 2.2.5.1, p. 29).
+ * @param telegram Pointer to the telegram buffer, the frame type must be set
  * @return The sender's physical address
  */
 uint16_t senderAddress(const uint8_t* telegram);
 
 /**
  * Set the sender address in a telegram
- * @param telegram Pointer to the telegram buffer
+ * @details Octets 1/2 (sender) and 3/4 (destination) of a standard frame, octets 2/3 and 4/5 of an
+ *          extended frame (KNX 03_02_02 v01.03.03 2.2.4.1, p. 27, and 2.2.5.1, p. 29).
+ * @param telegram Pointer to the telegram buffer, the frame type must be set
  * @param newSenderAddress The sender's physical address to set
  */
 void setSenderAddress(uint8_t* telegram, uint16_t newSenderAddress);
 
 /**
  * Get the destination address from a telegram
- * @param telegram Pointer to the telegram buffer
+ * @details Octets 1/2 (sender) and 3/4 (destination) of a standard frame, octets 2/3 and 4/5 of an
+ *          extended frame (KNX 03_02_02 v01.03.03 2.2.4.1, p. 27, and 2.2.5.1, p. 29).
+ * @param telegram Pointer to the telegram buffer, the frame type must be set
  * @return The destination address (physical or group)
  */
 uint16_t destinationAddress(const uint8_t* telegram);
 
 /**
  * Set the destination address in a telegram
- * @param telegram Pointer to the telegram buffer
+ * @details Octets 1/2 (sender) and 3/4 (destination) of a standard frame, octets 2/3 and 4/5 of an
+ *          extended frame (KNX 03_02_02 v01.03.03 2.2.4.1, p. 27, and 2.2.5.1, p. 29).
+ * @param telegram Pointer to the telegram buffer, the frame type must be set
  * @param newDestinationAddress The destination address to set
  */
 void setDestinationAddress(uint8_t* telegram, uint16_t newDestinationAddress);

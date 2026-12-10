@@ -127,6 +127,9 @@ TEST_CASE("LPDU sender/destination address processing","[SBLIB][KNX][LPDU]")
     uint8_t highByte;
     uint8_t lowByte;
 
+    // The address octets depend on the frame type, the test case before leaves an extended frame
+    setFrameType(testTelegram, FRAME_STANDARD);
+
     for (int i = 0; i <= 255; i++)
     {
         highByte = i;
