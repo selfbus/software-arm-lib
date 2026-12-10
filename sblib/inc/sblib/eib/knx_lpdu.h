@@ -24,6 +24,16 @@
 
 #include <cstdint>
 
+/*
+ * Frame lengths, KNX 03_02_02 v01.03.03: standard frame 2.2.4.1 (p. 27), L_Data_Extended frame 2.2.5.1 (p. 29),
+ * frame length 8..23 octets (standard) or 9..263 octets (extended) including the check octet 2.4.2 (p. 38),
+ * length field of an extended frame 0..254, 255 is an escape code 2.2.5.6 (p. 30).
+ */
+constexpr uint8_t LpduStandardHeaderLength = 7;    //!< Octets of a standard frame up to and including the TPCI octet
+constexpr uint8_t LpduExtendedHeaderLength = 8;    //!< Octets of an extended frame up to and including the TPCI octet
+constexpr uint8_t LpduChecksumLength = 1;          //!< Check octet at the end of a frame
+constexpr uint8_t LpduStandardMaxApduLength = 15;  //!< Longest APDU of a standard frame
+constexpr uint8_t LpduExtendedMaxApduLength = 254; //!< Longest APDU of an extended frame
 
 /**
  * Default physical address 15.15.255
