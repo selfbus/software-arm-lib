@@ -146,6 +146,24 @@ uint16_t destinationAddress(const uint8_t* telegram);
 void setDestinationAddress(uint8_t* telegram, uint16_t newDestinationAddress);
 
 /**
+ * Check whether the destination address of a telegram is a group address (address type flag AT)
+ * @details Bit 7 of octet 5 of a standard frame, bit 7 of the extended control field (octet 1) of an
+ *          extended frame (KNX 03_02_02 v01.03.03 2.2.4.4, p. 28, and 2.2.5.3, p. 29).
+ * @param telegram Pointer to the telegram buffer, the frame type must be set
+ * @return true for a group address, false for a physical address
+ */
+bool isGroupAddress(const uint8_t* telegram);
+
+/**
+ * Get the extended frame format (EFF) of a telegram
+ * @details Bits 0..3 of the extended control field (octet 1) of an extended frame, 0000b for an L_Data_Extended
+ *          frame with the addresses of a standard frame (KNX 03_02_02 v01.03.03 2.2.5.3, p. 29, and 2.2.5.5, p. 30).
+ * @param telegram Pointer to the telegram buffer
+ * @return The EFF of an extended frame, 0 for a standard frame
+ */
+uint8_t extendedFrameFormat(const uint8_t* telegram);
+
+/**
  * Get the frame type from a telegram
  * @param telegram Pointer to the telegram buffer
  * @return The frame type (standard or extended)

@@ -6,6 +6,7 @@
 
 #include "sblib/eib/knx_lpdu.h"
 #include "sblib/eib/knx_npdu.h"
+#include "sblib/eib/knx_tpdu.h"
 #include "sblib/bits.h"
 #include "sblib/utils.h"
 
@@ -25,6 +26,9 @@ constexpr uint8_t LPDU_EXTENDED_ADDRESS_OFFSET = 1;
 
 constexpr uint8_t MASK_STANDARD_LENGTH = 0x0f;   // length field in octet 5 of a standard frame (2.2.4.1, p. 27)
 constexpr uint8_t LPDU_EXTENDED_LENGTH_BYTE = 6; // length field (LG) of an extended frame (2.2.5.1, p. 29)
+
+constexpr uint8_t LPDU_EXTENDED_CONTROL_BYTE = 1;      // extended control field (CTRLE) (2.2.5.3, p. 29)
+constexpr uint8_t MASK_EXTENDED_FRAME_FORMAT = 0x0f;   // extended frame format (EFF), bits 0..3 of CTRLE
 
 /**
  * Offset of the address octets of a telegram from those of a standard frame
@@ -119,6 +123,26 @@ KNXFrameType frameType(const uint8_t* telegram)
     }
 
     return FRAME_EXTENDED;
+}
+
+bool isGroupAddress(const uint8_t* telegram)
+{
+    // address type flag (AT) in bit 7 of octet 5 of a standard frame or of CTRLE of an extended frame
+    uint8_t addressTypeByte = NPDU_CONTROL_BYTE;
+    if (frameType(telegram) == FRAME_EXTENDED)
+    {
+        addressTypeByte = LPDU_EXTENDED_CONTROL_BYTE;
+    }
+    return (telegram[addressTypeByte] & T_GROUP_ADDRESS_FLAG_Msk) != 0;
+}
+
+uint8_t extendedFrameFormat(const uint8_t* telegram)
+{
+    if (frameType(telegram) == FRAME_EXTENDED)
+    {
+        return telegram[LPDU_EXTENDED_CONTROL_BYTE] & MASK_EXTENDED_FRAME_FORMAT;
+    }
+    return 0;
 }
 
 uint16_t telegramSize(const uint8_t* telegram)
