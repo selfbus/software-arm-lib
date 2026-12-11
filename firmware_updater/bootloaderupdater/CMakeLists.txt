@@ -100,11 +100,8 @@ if(CMAKE_CROSSCOMPILING)
     )
     # Stop if the vector table checksum is wrong: then the linker did not fill in __valid_user_code_checksum.
     # The image starts at 0x3000 (flash origin of the linker script), so the word at 0x2FC is not checked.
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -DIMAGE=$<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin -DFLASH_START=0x3000
-                -P ${CMAKE_CURRENT_SOURCE_DIR}/../../lpc11xx/check_lpc_image.cmake
-        VERBATIM
-    )
+    include(${CMAKE_CURRENT_SOURCE_DIR}/../../lpc11xx/lpc11xx_firmware.cmake)
+    sb_lpc11xx_check_image(${TARGET_ARM} $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin FLASH_START 0x3000)
 else()
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
 endif()
