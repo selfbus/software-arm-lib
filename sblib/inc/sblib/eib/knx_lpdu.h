@@ -160,6 +160,17 @@ KNXFrameType frameType(const uint8_t* telegram);
 void setFrameType(uint8_t* telegram, KNXFrameType newFrameType);
 
 /**
+ * Get the size of a telegram, including the protocol header but excluding the checksum byte.
+ * The size is calculated from the length field: bits 0..3 of octet 5 plus 7 for a standard frame,
+ * octet 6 plus 8 for an extended frame (KNX 03_02_02 v01.03.03 2.2.4.1, p. 27, and 2.2.5.6, p. 30).
+ * The length field is not checked against the size of the buffer.
+ *
+ * @param telegram Pointer to the telegram buffer, the frame type must be set
+ * @return The size of the telegram, excluding the checksum byte.
+ */
+uint16_t telegramSize(const uint8_t* telegram);
+
+/**
  * Return the area number of a given physical KNX address
  * @param address Individual KNX address
  * @return The area number of the individual address
