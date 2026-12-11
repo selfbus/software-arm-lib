@@ -60,6 +60,9 @@ if(CMAKE_CROSSCOMPILING)
     add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin
     )
+    # The image starts at 0x0: stop if the vector table checksum is wrong or the word at 0x2FC is a CRP value
+    include(${CMAKE_CURRENT_SOURCE_DIR}/../../lpc11xx/lpc11xx_firmware.cmake)
+    sb_lpc11xx_check_image(${TARGET_ARM} $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin)
 else()
     message(FATAL_ERROR "Unknown architecture. (project ${PROJECT_NAME})")
 endif()
