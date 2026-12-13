@@ -51,18 +51,10 @@ add_compile_definitions(
 
 if(CMAKE_CROSSCOMPILING)
     message(NOTICE "Configuring ${PROJECT_NAME} for ARM architecture.")
-    target_link_options(${TARGET_ARM} PRIVATE -T ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/example-serial-soft_uart_Debug_complete.ld)
-    target_link_options(${TARGET_ARM} PRIVATE -Xlinker -Map=$<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.map)
-
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.hex
-    )
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin
-    )
-    # The image starts at 0x0: stop if the vector table checksum is wrong or the word at 0x2FC is a CRP value
+    # Start-up code, linker script (flash 0x0 to the UserEeprom sector at 0xF000, RAM 8 KB, stack reserve 2 KB),
+    # .map, .hex, .bin and the image check
     include(${CMAKE_CURRENT_SOURCE_DIR}/../../lpc11xx/lpc11xx_firmware.cmake)
-    sb_lpc11xx_check_image(${TARGET_ARM} $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin)
+    sb_lpc11xx_firmware(${TARGET_ARM} 0xF000)
 else()
     message(FATAL_ERROR "Unknown architecture. (project ${PROJECT_NAME})")
 endif()
