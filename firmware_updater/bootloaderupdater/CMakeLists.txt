@@ -90,7 +90,12 @@ if(CMAKE_CROSSCOMPILING)
         $<$<CONFIG:Release>: -Os>
     )
 
-    target_link_options(${TARGET_ARM} PRIVATE -T ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/bootloaderupdater_Flashstart_0x3000_combined.ld)
+    set(linkerScript ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/bootloaderupdater_Flashstart_0x3000_combined.ld)
+    # -L: the INCLUDE of the library sections in the linker script is relative to the directory of the script
+    target_link_options(${TARGET_ARM} PRIVATE -L ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts -T ${linkerScript})
+    # Relink when the linker scripts change, the build system does not track files passed with -T or included by them
+    set_property(TARGET ${TARGET_ARM} APPEND PROPERTY
+        LINK_DEPENDS "${linkerScript}" "${CMAKE_CURRENT_SOURCE_DIR}/../../lpc11xx/lpc11xx_app_sections.ld")
     target_link_options(${TARGET_ARM} PRIVATE -Xlinker -Map=$<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.map)
     add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.hex
