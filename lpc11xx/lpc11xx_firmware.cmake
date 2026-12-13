@@ -12,6 +12,11 @@
 #       [FLASH_START <address> [CONFIGURATIONS <configs...>]] [VERSION <version>] [STACK_SIZE <bytes>]
 #       [DEBUG_OPTIMIZATION <option>])
 #
+# Apps that link the MCUXpresso project "logger" (-llogger) create the library logger_arm once and link it
+# before sblib_arm:
+#   sb_lpc11xx_add_logger()
+#   sb_lpc11xx_add_app_variant(... LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm sblib_arm)
+#
 # Firmware with its own linker script (bootloader, bootloaderupdater), after the POST_BUILD command that creates
 # the .bin image:
 #   sb_lpc11xx_check_image(<target> <binFile> [FLASH_START <address>])
@@ -244,4 +249,29 @@ function(sb_lpc11xx_add_app_variant variant)
         endif()
         add_dependencies(${_group} ${target})
     endforeach()
+endfunction()
+
+# Adds the static library logger_arm with serPrintf() from the logging directory of the sblib repository, as the
+# MCUXpresso project "logger" that apps link with -llogger. Definitions as in that project (NDEBUG in all
+# configurations).
+# The sblib option SBLIB_LOGGING is not used: it adds logger.cpp to every target linking sblib_arm, also to Release.
+# Call after add_subdirectory(${SBLIB_PATH} sblib_arm); further calls do nothing.
+function(sb_lpc11xx_add_logger)
+    if(TARGET logger_arm)
+        return()
+    endif()
+    set(_loggingDir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../logging")
+    if(NOT EXISTS "${_loggingDir}/logging.cmake")
+        message(FATAL_ERROR "logging directory not found (${_loggingDir})")
+    endif()
+    include(${_loggingDir}/logging.cmake)
+    list(TRANSFORM SBLIB_LOGGING_SRC PREPEND "${_loggingDir}/")
+    add_library(logger_arm STATIC ${SBLIB_LOGGING_SRC})
+    target_include_directories(logger_arm PUBLIC ${_loggingDir}/inc)
+    target_compile_definitions(logger_arm PRIVATE
+        __LPC11XX__
+        NDEBUG
+    )
+    # sblib_arm brings its include directories and the definitions __USE_CMSIS, __NEWLIB__, CORE_M0
+    target_link_libraries(logger_arm PUBLIC sblib_arm)
 endfunction()

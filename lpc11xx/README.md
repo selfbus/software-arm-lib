@@ -10,7 +10,7 @@ project `sblib` does not compile it.
 | `libc_stubs.cpp` | `_sbrk()` (heap up to the stack reserve) and `abort()` (`fatalError()`) for newlib-nano |
 | `lpc11xx_app_sections.ld` | linker script sections, included by `lpc11xx_app.ld.in` and the bootloader scripts |
 | `lpc11xx_app.ld.in` | CMake template of the linker script (`MEMORY`, memory symbols, `__StackSize`) |
-| `lpc11xx_firmware.cmake` | `sb_lpc11xx_firmware()`, `sb_lpc11xx_check_image()`, `sb_lpc11xx_add_app_variant()` |
+| `lpc11xx_firmware.cmake` | `sb_lpc11xx_firmware()`, `sb_lpc11xx_check_image()`, `sb_lpc11xx_add_app_variant()`, `sb_lpc11xx_add_logger()` |
 | `check_lpc_image.cmake` | post-build check of an LPC image: vector table checksum, code read protection word |
 
 ## CMake
@@ -36,3 +36,6 @@ side by side (`<project>[_<variant>][_Flashstart_<address>]_v<version>.axf`):
 ```cmake
 sb_lpc11xx_add_app_variant("" FLASH_END 0xF000 SOURCES ${APP_SOURCES} LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm)
 ```
+
+Apps that link the MCUXpresso project `logger` call `sb_lpc11xx_add_logger()` once and link `logger_arm` before
+`sblib_arm`.
