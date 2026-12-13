@@ -112,7 +112,12 @@ if(CMAKE_CROSSCOMPILING)
         $<$<CONFIG:Release>: -Os>
     )
 
-    target_link_options(${TARGET_ARM} PRIVATE -T ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/bootloader_combined.ld)
+    set(linkerScript ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/bootloader_combined.ld)
+    # -L: the INCLUDE of the library sections in the linker script is relative to the directory of the script
+    target_link_options(${TARGET_ARM} PRIVATE -L ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts -T ${linkerScript})
+    # Relink when the linker scripts change, the build system does not track files passed with -T or included by them
+    set_property(TARGET ${TARGET_ARM} APPEND PROPERTY
+        LINK_DEPENDS "${linkerScript}" "${CMAKE_CURRENT_SOURCE_DIR}/../../lpc11xx/lpc11xx_app_sections.ld")
     # Release: the application starts at 0x3000, its boot descriptor block at 0x3000 - 0x100 = 0x2F00.
     # The linker script stops the link if the image reaches it.
     target_link_options(${TARGET_ARM} PRIVATE "$<$<CONFIG:Release>:-Wl,--defsym=__bootloader_image_limit=0x2F00>")
