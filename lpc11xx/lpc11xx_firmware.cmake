@@ -6,6 +6,12 @@
 # It adds startup_lpc11xx.cpp and libc_stubs.cpp, generates the linker script from lpc11xx_app.ld.in (sections from
 # lpc11xx_app_sections.ld) and checks the image.
 #
+# One firmware target per build variant of an app, named <project>[_<variant>][_Flashstart_<address>]:
+#   sb_lpc11xx_add_app_variant(<variant> FLASH_END <address> SOURCES <files...>
+#       [INCLUDE_DIRECTORIES <dirs...>] [DEFINES <defines...>] [LIBRARIES <targets...>]
+#       [FLASH_START <address> [CONFIGURATIONS <configs...>]] [VERSION <version>] [STACK_SIZE <bytes>]
+#       [DEBUG_OPTIMIZATION <option>])
+#
 # Firmware with its own linker script (bootloader, bootloaderupdater), after the POST_BUILD command that creates
 # the .bin image:
 #   sb_lpc11xx_check_image(<target> <binFile> [FLASH_START <address>])
@@ -131,4 +137,111 @@ function(sb_lpc11xx_firmware target flashEnd)
     else()
         sb_lpc11xx_check_image(${target} ${_base}.bin)
     endif()
+endfunction()
+
+# Adds the firmware target of one build variant, project and variant named as in the MCUXpresso project:
+#   <project>[_<variant>][_Flashstart_<address>]_v<version>.axf (+ .map, .hex, .bin), <project> = PROJECT_NAME.
+#   variant:     variant name as in the MCUXpresso build configuration without Debug/Release, e.g. "o8_4t_bf_ha";
+#                "" for an app with only the configurations Debug and Release
+#   FLASH_END:   end of the flash area usable for code (start of the UserEeprom sector), e.g. 0xF000
+#   SOURCES:     sources of the app, without start-up code (added by sb_lpc11xx_firmware())
+#   INCLUDE_DIRECTORIES, DEFINES, LIBRARIES: optional, private include directories, compile definitions
+#                (common and variant specific) and link libraries of the target
+#   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000
+#   CONFIGURATIONS: optional with FLASH_START, the configurations of the bootloader variant in MCUXpresso,
+#                Debug and/or Release (default Release), see below
+#   VERSION:     optional, software version in the artifact names (default PROJECT_VERSION)
+#   STACK_SIZE:  optional, see sb_lpc11xx_firmware()
+#   DEBUG_OPTIMIZATION: optional, optimization option of the app sources in Debug, e.g. -Os (default -O0),
+#                as the optimization level of the MCUXpresso Debug configuration
+# Compiles with -O0 (or DEBUG_OPTIMIZATION) in Debug, otherwise -Os.
+# Standalone targets (from 0x0) are part of "all" and of <project>_all.
+# Bootloader variants (FLASH_START) are not part of "all". Most of them are Release only in MCUXpresso, Debug images
+# mostly do not fit between the bootloader and the UserEeprom sector. A bootloader variant with the configuration
+# Release is part of <project>_flashstart, with the configuration Debug of <project>_flashstart_debug
+# (for the Debug presets).
+function(sb_lpc11xx_add_app_variant variant)
+    cmake_parse_arguments(PARSE_ARGV 1 _arg "" "FLASH_END;FLASH_START;VERSION;STACK_SIZE;DEBUG_OPTIMIZATION"
+        "SOURCES;INCLUDE_DIRECTORIES;DEFINES;LIBRARIES;CONFIGURATIONS")
+    if(_arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): unknown arguments ${_arg_UNPARSED_ARGUMENTS}")
+    endif()
+    if(_arg_KEYWORDS_MISSING_VALUES)
+        message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): ${_arg_KEYWORDS_MISSING_VALUES} needs a value")
+    endif()
+    if(NOT DEFINED _arg_FLASH_END OR NOT _arg_SOURCES)
+        message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): FLASH_END and SOURCES are required")
+    endif()
+    set(_configurations "Release")
+    if(DEFINED _arg_CONFIGURATIONS)
+        if(NOT DEFINED _arg_FLASH_START)
+            message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): CONFIGURATIONS needs FLASH_START")
+        endif()
+        foreach(_config IN LISTS _arg_CONFIGURATIONS)
+            if(NOT _config MATCHES "^(Debug|Release)$")
+                message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): CONFIGURATIONS must be Debug and/or Release,"
+                    " not '${_config}'")
+            endif()
+        endforeach()
+        set(_configurations "${_arg_CONFIGURATIONS}")
+    endif()
+    set(_debugOptimization "-O0")
+    if(DEFINED _arg_DEBUG_OPTIMIZATION)
+        if(NOT _arg_DEBUG_OPTIMIZATION MATCHES "^-O([0-3gsz]|fast)?$")
+            message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): DEBUG_OPTIMIZATION must be -O<level>,"
+                " not '${_arg_DEBUG_OPTIMIZATION}'")
+        endif()
+        set(_debugOptimization "${_arg_DEBUG_OPTIMIZATION}")
+    endif()
+    set(_version "${PROJECT_VERSION}")
+    if(DEFINED _arg_VERSION)
+        set(_version "${_arg_VERSION}")
+    endif()
+
+    set(target "${PROJECT_NAME}")
+    set(_firmwareArgs "")
+    if(NOT variant STREQUAL "")
+        string(APPEND target "_${variant}")
+    endif()
+    if(DEFINED _arg_FLASH_START)
+        string(APPEND target "_Flashstart_${_arg_FLASH_START}")
+        list(APPEND _firmwareArgs FLASH_START ${_arg_FLASH_START})
+    endif()
+    if(DEFINED _arg_STACK_SIZE)
+        list(APPEND _firmwareArgs STACK_SIZE ${_arg_STACK_SIZE})
+    endif()
+
+    add_executable(${target} ${_arg_SOURCES})
+    set_target_properties(${target} PROPERTIES
+        OUTPUT_NAME "${target}_v${_version}"
+        SUFFIX ".axf"
+    )
+    target_include_directories(${target} PRIVATE ${_arg_INCLUDE_DIRECTORIES})
+    target_compile_definitions(${target} PRIVATE ${_arg_DEFINES})
+    target_compile_options(${target} PRIVATE
+        $<$<CONFIG:Debug>:${_debugOptimization}>
+        $<$<NOT:$<CONFIG:Debug>>:-Os>
+    )
+    target_link_libraries(${target} PRIVATE ${_arg_LIBRARIES})
+    # Linker script, .map, .hex, .bin and CRP check
+    sb_lpc11xx_firmware(${target} ${_arg_FLASH_END} ${_firmwareArgs})
+
+    if(NOT DEFINED _arg_FLASH_START)
+        set(_groups "${PROJECT_NAME}_all")
+    else()
+        set_target_properties(${target} PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        set(_groups "")
+        if("Release" IN_LIST _configurations)
+            list(APPEND _groups "${PROJECT_NAME}_flashstart")
+        endif()
+        if("Debug" IN_LIST _configurations)
+            list(APPEND _groups "${PROJECT_NAME}_flashstart_debug")
+        endif()
+    endif()
+    foreach(_group IN LISTS _groups)
+        if(NOT TARGET ${_group})
+            add_custom_target(${_group})
+        endif()
+        add_dependencies(${_group} ${target})
+    endforeach()
 endfunction()
