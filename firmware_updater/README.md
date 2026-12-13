@@ -23,7 +23,6 @@ When using the debug version of the bootloader:
 |:------|:---------|:------|:-----------|--------|
 | Flash | MFlash64 | Flash | 0x7000     | 0x9000 |
 | RAM   | RamLoc8  | RAM   | 0x100000c0 | 0x1f40 |
-These memory settings can also be set automatically with this [linker-script](../examples/example-linkerscripts/memory.ldt).
 
 ## Build:
 Most build configurations link against the *release version* of the sblib.
@@ -55,5 +54,3 @@ Bei Verwendung der Debug Version des Bootloaders:
 |:------|:---------|:------|:-----------|--------|
 | Flash | MFlash64 | Flash | 0x7000     | 0x9000 |
 | RAM   | RamLoc8  | RAM   | 0x100000c0 | 0x1f40 |
-
-Diese Speichereinstellung können auch automatisch durch dieses [Linkerscript](../examples/example-linkerscripts/memory.ldt) gesetzt werden.
