@@ -14,6 +14,7 @@ project `sblib` does not compile it.
 | `check_lpc_image.cmake` | post-build check of an LPC image: vector table checksum, code read protection word |
 | `library_release/` | release instances of libraries for Debug builds (`sb_lpc11xx_add_release_library()`) |
 | `lpc11xx_mcux_standalone.ld` | linker script of the MCUXpresso configurations with flash start 0x0 |
+| `check_lpc_image.sh` | the same image check for the post-build step of MCUXpresso |
 
 ## CMake
 
@@ -60,6 +61,11 @@ a path and adds to the linker options:
 Another flash end or stack reserve is set with `-Xlinker --defsym=SB_FLASH_END=<address>` or
 `-Xlinker --defsym=SB_STACK_SIZE=<size>` (defaults 0xF000 and 0x800). Keep these values in line with the CMake build
 of the project.
+
+The pre-build step `rm -f *.bin *.hex` removes the images of an older build. The post-build step runs the image check
+before it creates the images:
+`sh "${workspace_loc:/${ProjName}/src/lpc11xx}/check_lpc_image.sh" "${BuildArtifactFileName}" && ...`.
+The script checks images with flash start 0x0 only.
 
 Only the library and the include files come from the workspace project `sblib`. Import `sblib` and
 `CMSIS_CORE_LPC11xx` from the same library clone as the project.
