@@ -275,6 +275,7 @@
 								<option id="com.crt.advproject.link.cpp.lto.796023669" name="Enable Link-time optimization (-flto)" superClass="com.crt.advproject.link.cpp.lto" useByScannerDiscovery="false" value="true" valueType="boolean"/>
 								<option id="com.crt.advproject.link.cpp.lto.optmization.level.592490867" name="Link-time optimization level" superClass="com.crt.advproject.link.cpp.lto.optmization.level" useByScannerDiscovery="false" value="link.cpp.optimization.level.size" valueType="enumerated"/>
 								<option id="com.crt.advproject.link.cpp.multicore.master.929447962" name="Multicore master" superClass="com.crt.advproject.link.cpp.multicore.master"/>
+								<option id="gnu.cpp.link.option.flags.359378467" name="Linker flags" superClass="gnu.cpp.link.option.flags" useByScannerDiscovery="false" value="-ffunction-sections -fdata-sections" valueType="string"/>
 								<inputType id="cdt.managedbuild.tool.gnu.cpp.linker.input.53690971" superClass="cdt.managedbuild.tool.gnu.cpp.linker.input">
 									<additionalInput kind="additionalinputdependency" paths="$(USER_OBJS)"/>
 									<additionalInput kind="additionalinput" paths="$(LIBS)"/>
@@ -421,6 +422,7 @@
 								<option id="com.crt.advproject.link.cpp.lto.1047764796" name="Enable Link-time optimization (-flto)" superClass="com.crt.advproject.link.cpp.lto" useByScannerDiscovery="false" value="true" valueType="boolean"/>
 								<option id="com.crt.advproject.link.cpp.lto.optmization.level.1096252101" name="Link-time optimization level" superClass="com.crt.advproject.link.cpp.lto.optmization.level" useByScannerDiscovery="false" value="link.cpp.optimization.level.size" valueType="enumerated"/>
 								<option id="com.crt.advproject.link.cpp.multicore.master.760299540" name="Multicore master" superClass="com.crt.advproject.link.cpp.multicore.master"/>
+								<option id="gnu.cpp.link.option.flags.548837721" name="Linker flags" superClass="gnu.cpp.link.option.flags" useByScannerDiscovery="false" value="-ffunction-sections -fdata-sections" valueType="string"/>
 								<inputType id="cdt.managedbuild.tool.gnu.cpp.linker.input.1280584181" superClass="cdt.managedbuild.tool.gnu.cpp.linker.input">
 									<additionalInput kind="additionalinputdependency" paths="$(USER_OBJS)"/>
 									<additionalInput kind="additionalinput" paths="$(LIBS)"/>
@@ -713,6 +715,7 @@
 								<option id="com.crt.advproject.link.cpp.lto.1618057666" name="Enable Link-time optimization (-flto)" superClass="com.crt.advproject.link.cpp.lto" useByScannerDiscovery="false" value="true" valueType="boolean"/>
 								<option id="com.crt.advproject.link.cpp.lto.optmization.level.288957419" name="Link-time optimization level" superClass="com.crt.advproject.link.cpp.lto.optmization.level" useByScannerDiscovery="false" value="link.cpp.optimization.level.size" valueType="enumerated"/>
 								<option id="com.crt.advproject.link.cpp.multicore.master.100195088" name="Multicore master" superClass="com.crt.advproject.link.cpp.multicore.master"/>
+								<option id="gnu.cpp.link.option.flags.1353342420" name="Linker flags" superClass="gnu.cpp.link.option.flags" useByScannerDiscovery="false" value="-ffunction-sections -fdata-sections" valueType="string"/>
 								<inputType id="cdt.managedbuild.tool.gnu.cpp.linker.input.497420418" superClass="cdt.managedbuild.tool.gnu.cpp.linker.input">
 									<additionalInput kind="additionalinputdependency" paths="$(USER_OBJS)"/>
 									<additionalInput kind="additionalinput" paths="$(LIBS)"/>
