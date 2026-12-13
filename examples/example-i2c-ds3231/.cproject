@@ -501,7 +501,7 @@
 								<option id="gnu.cpp.link.option.nostart.182994926" name="Do not use standard start files (-nostartfiles)" superClass="gnu.cpp.link.option.nostart"/>
 								<option id="gnu.cpp.link.option.nodeflibs.1719726449" name="Do not use default libraries (-nodefaultlibs)" superClass="gnu.cpp.link.option.nodeflibs"/>
 								<option id="gnu.cpp.link.option.strip.257195364" name="Omit all symbol information (-s)" superClass="gnu.cpp.link.option.strip"/>
-								<option id="gnu.cpp.link.option.flags.815947010" name="Linker flags" superClass="gnu.cpp.link.option.flags"/>
+								<option id="gnu.cpp.link.option.flags.815947010" name="Linker flags" superClass="gnu.cpp.link.option.flags" useByScannerDiscovery="false" value="-ffunction-sections -fdata-sections" valueType="string"/>
 								<option id="gnu.cpp.link.option.userobjs.2064932723" name="Other objects" superClass="gnu.cpp.link.option.userobjs"/>
 								<option id="gnu.cpp.link.option.shared.1473394311" name="Shared (-shared)" superClass="gnu.cpp.link.option.shared"/>
 								<option id="gnu.cpp.link.option.soname.1898611436" name="Shared object name (-Wl,-soname=)" superClass="gnu.cpp.link.option.soname"/>
