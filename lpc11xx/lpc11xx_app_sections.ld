@@ -2,8 +2,9 @@
  * Sections of the linker scripts of LPC1115/303 firmware with own start-up code.
  *
  * Included at the end of a script that defines MEMORY (MFlash64, RamLoc8), the symbols __base_* / __top_*
- * and __StackSize. A firmware script includes it with a path relative to its own directory; CMake passes
- * that directory with -L.
+ * and __StackSize: by lpc11xx_app.ld.in (sb_lpc11xx_firmware() in lpc11xx_firmware.cmake) with an absolute path,
+ * by the scripts of bootloader and bootloaderupdater with a path relative to their own directory (CMake passes
+ * that directory with -L).
  *
  * Start-up code: startup_lpc11xx.cpp (symbols __data_load__, __data_start__, __bss_start__ ...),
  * heap (up to __StackLimit) and abort(): libc_stubs.cpp (no NXP run-time library)
