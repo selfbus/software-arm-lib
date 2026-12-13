@@ -14,6 +14,7 @@ project `sblib` does not compile it.
 | `check_lpc_image.cmake` | post-build check of an LPC image: vector table checksum, code read protection word |
 | `library_release/` | release instances of libraries for Debug builds (`sb_lpc11xx_add_release_library()`) |
 | `lpc11xx_mcux_standalone.ld` | linker script of the MCUXpresso configurations with flash start 0x0 |
+| `lpc11xx_mcux_flashstart_0x3000.ld`, `lpc11xx_mcux_flashstart_0x7000.ld` | the same behind the bootloader |
 | `check_lpc_image.sh` | the same image check for the post-build step of MCUXpresso |
 
 ## CMake
@@ -57,6 +58,10 @@ a path and adds to the linker options:
 - `-L "${workspace_loc:/${ProjName}/src/lpc11xx}"`, the search path for the script and its `INCLUDE`
 - `-Xlinker --require-defined=Reset_Handler`, the link stops if the start-up code is missing
 - `-Xlinker --undefined=NMI_Handler` and `-Xlinker --undefined=HardFault_Handler`, as the CMake toolchain does
+
+A configuration behind the bootloader names `lpc11xx_mcux_flashstart_0x3000.ld` or `lpc11xx_mcux_flashstart_0x7000.ld`
+instead; its RAM starts at 0x100000D4, behind the vector table copied by the bootloader and the
+`BootloaderDescriptor`.
 
 Another flash end or stack reserve is set with `-Xlinker --defsym=SB_FLASH_END=<address>` or
 `-Xlinker --defsym=SB_STACK_SIZE=<size>` (defaults 0xF000 and 0x800). Keep these values in line with the CMake build
