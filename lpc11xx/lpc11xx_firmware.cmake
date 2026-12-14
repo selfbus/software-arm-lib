@@ -10,12 +10,17 @@
 #   sb_lpc11xx_add_app_variant(<variant> FLASH_END <address> SOURCES <files...>
 #       [INCLUDE_DIRECTORIES <dirs...>] [DEFINES <defines...>] [LIBRARIES <targets...>]
 #       [FLASH_START <address> [CONFIGURATIONS <configs...>]] [VERSION <version>] [STACK_SIZE <bytes>]
-#       [DEBUG_OPTIMIZATION <option>])
+#       [DEBUG_OPTIMIZATION <option>] [RELEASE_LIBRARIES <targets...>])
 #
 # Apps that link the MCUXpresso project "logger" (-llogger) create the library logger_arm once and link it
 # before sblib_arm:
 #   sb_lpc11xx_add_logger()
 #   sb_lpc11xx_add_app_variant(... LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm sblib_arm)
+#
+# A Debug configuration that links the Release builds of libraries in MCUXpresso (e.g. sblib/Release), because the
+# image with the Debug libraries does not fit into the flash, names them in RELEASE_LIBRARIES; the Debug build then
+# links their release instances <library>_release (sb_lpc11xx_add_release_library()):
+#   sb_lpc11xx_add_app_variant(... LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm RELEASE_LIBRARIES sblib_arm)
 #
 # Firmware with its own linker script (bootloader, bootloaderupdater), after the POST_BUILD command that creates
 # the .bin image:
@@ -159,6 +164,8 @@ endfunction()
 #   STACK_SIZE:  optional, see sb_lpc11xx_firmware()
 #   DEBUG_OPTIMIZATION: optional, optimization option of the app sources in Debug, e.g. -Os (default -O0),
 #                as the optimization level of the MCUXpresso Debug configuration
+#   RELEASE_LIBRARIES: optional, libraries of LIBRARIES that the Debug build links in their Release build, as the
+#                MCUXpresso Debug configuration (library path <library>/Release); the Release build is unchanged
 # Compiles with -O0 (or DEBUG_OPTIMIZATION) in Debug, otherwise -Os.
 # Standalone targets (from 0x0) are part of "all" and of <project>_all.
 # Bootloader variants (FLASH_START) are not part of "all". Most of them are Release only in MCUXpresso, Debug images
@@ -167,7 +174,7 @@ endfunction()
 # (for the Debug presets).
 function(sb_lpc11xx_add_app_variant variant)
     cmake_parse_arguments(PARSE_ARGV 1 _arg "" "FLASH_END;FLASH_START;VERSION;STACK_SIZE;DEBUG_OPTIMIZATION"
-        "SOURCES;INCLUDE_DIRECTORIES;DEFINES;LIBRARIES;CONFIGURATIONS")
+        "SOURCES;INCLUDE_DIRECTORIES;DEFINES;LIBRARIES;CONFIGURATIONS;RELEASE_LIBRARIES")
     if(_arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): unknown arguments ${_arg_UNPARSED_ARGUMENTS}")
     endif()
@@ -198,6 +205,21 @@ function(sb_lpc11xx_add_app_variant variant)
         endif()
         set(_debugOptimization "${_arg_DEBUG_OPTIMIZATION}")
     endif()
+    # Debug links the release instance of each library in RELEASE_LIBRARIES, at the same place in the link order
+    foreach(_library IN LISTS _arg_RELEASE_LIBRARIES)
+        if(NOT _library IN_LIST _arg_LIBRARIES)
+            message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): RELEASE_LIBRARIES ${_library} is not in LIBRARIES")
+        endif()
+    endforeach()
+    set(_libraries "")
+    foreach(_library IN LISTS _arg_LIBRARIES)
+        if(_library IN_LIST _arg_RELEASE_LIBRARIES)
+            sb_lpc11xx_add_release_library(${_library})
+            list(APPEND _libraries "$<IF:$<CONFIG:Debug>,${_library}_release,${_library}>")
+        else()
+            list(APPEND _libraries "${_library}")
+        endif()
+    endforeach()
     set(_version "${PROJECT_VERSION}")
     if(DEFINED _arg_VERSION)
         set(_version "${_arg_VERSION}")
@@ -227,7 +249,7 @@ function(sb_lpc11xx_add_app_variant variant)
         $<$<CONFIG:Debug>:${_debugOptimization}>
         $<$<NOT:$<CONFIG:Debug>>:-Os>
     )
-    target_link_libraries(${target} PRIVATE ${_arg_LIBRARIES})
+    target_link_libraries(${target} PRIVATE ${_libraries})
     # Linker script, .map, .hex, .bin and CRP check
     sb_lpc11xx_firmware(${target} ${_arg_FLASH_END} ${_firmwareArgs})
 
@@ -274,4 +296,22 @@ function(sb_lpc11xx_add_logger)
     )
     # sblib_arm brings its include directories and the definitions __USE_CMSIS, __NEWLIB__, CORE_M0
     target_link_libraries(logger_arm PUBLIC sblib_arm)
+endfunction()
+
+# Adds <library>_release, the release instance of the static library target <library>: the same sources (taken from the
+# target, not copied), include directories, definitions and options, compiled with the Release flags and definitions
+# also in Debug, see RELEASE_LIBRARIES of sb_lpc11xx_add_app_variant(). Libraries that <library> links get their
+# release instance, too. Each instance has its own binary directory <library>_release (library_release/CMakeLists.txt),
+# because the flags of a configuration (CMAKE_<LANG>_FLAGS_DEBUG) can only be changed per directory. It is not part
+# of "all". Further calls for the same library do nothing.
+function(sb_lpc11xx_add_release_library library)
+    if(TARGET ${library}_release)
+        return()
+    endif()
+    if(NOT TARGET ${library})
+        message(FATAL_ERROR "sb_lpc11xx_add_release_library(): ${library} is not a target")
+    endif()
+    set(SB_LPC11XX_RELEASE_LIBRARY "${library}")
+    add_subdirectory(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/library_release ${CMAKE_BINARY_DIR}/${library}_release
+        EXCLUDE_FROM_ALL)
 endfunction()

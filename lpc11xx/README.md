@@ -10,8 +10,9 @@ project `sblib` does not compile it.
 | `libc_stubs.cpp` | `_sbrk()` (heap up to the stack reserve) and `abort()` (`fatalError()`) for newlib-nano |
 | `lpc11xx_app_sections.ld` | linker script sections, included by `lpc11xx_app.ld.in` and the bootloader scripts |
 | `lpc11xx_app.ld.in` | CMake template of the linker script (`MEMORY`, memory symbols, `__StackSize`) |
-| `lpc11xx_firmware.cmake` | `sb_lpc11xx_firmware()`, `sb_lpc11xx_check_image()`, `sb_lpc11xx_add_app_variant()`, `sb_lpc11xx_add_logger()` |
+| `lpc11xx_firmware.cmake` | `sb_lpc11xx_firmware()`, `sb_lpc11xx_check_image()`, `sb_lpc11xx_add_app_variant()`, `sb_lpc11xx_add_logger()`, `sb_lpc11xx_add_release_library()` |
 | `check_lpc_image.cmake` | post-build check of an LPC image: vector table checksum, code read protection word |
+| `library_release/` | release instances of libraries for Debug builds (`sb_lpc11xx_add_release_library()`) |
 
 ## CMake
 
@@ -39,3 +40,7 @@ sb_lpc11xx_add_app_variant("" FLASH_END 0xF000 SOURCES ${APP_SOURCES} LIBRARIES 
 
 Apps that link the MCUXpresso project `logger` call `sb_lpc11xx_add_logger()` once and link `logger_arm` before
 `sblib_arm`.
+
+Some Debug configurations link the Release builds of the libraries in MCUXpresso, because the image with the Debug
+libraries does not fit into the flash. Such a variant names these libraries in `RELEASE_LIBRARIES` of
+`sb_lpc11xx_add_app_variant()`; its Debug build then links their release instances `<library>_release`.
