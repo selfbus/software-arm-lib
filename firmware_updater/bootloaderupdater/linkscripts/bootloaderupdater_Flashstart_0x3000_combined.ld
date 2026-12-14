@@ -26,9 +26,9 @@ __StackSize = 0x1600;
 INCLUDE ../../../lpc11xx/lpc11xx_app_sections.ld
 
 /* The updater erases the flash below its own start and writes the embedded bootloader there, so the
- * bootloader must end below the updater. The MCUXpresso Release configurations pass
- * --defsym=__blu_bootloader_size_limit=0x3000; without it the limit is the end of the flash, so that a Debug
- * build with the Debug bootloader (larger than 0x3000) still links.
+ * bootloader must end below the updater. All MCUXpresso configurations at 0x3000 embed a Release bootloader and
+ * pass --defsym=__blu_bootloader_size_limit=0x3000; without it the limit is the end of the flash, so that the
+ * CMake Debug build with the Debug bootloader (larger than 0x3000) still links.
  */
 PROVIDE(__blu_bootloader_size_limit = 0x10000);
 ASSERT(incbin_bl_end - incbin_bl_start <= __blu_bootloader_size_limit,
