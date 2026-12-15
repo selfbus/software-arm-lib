@@ -113,6 +113,9 @@ if(CMAKE_CROSSCOMPILING)
     )
 
     target_link_options(${TARGET_ARM} PRIVATE -T ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/bootloader_combined.ld)
+    # Release: the application starts at 0x3000, its boot descriptor block at 0x3000 - 0x100 = 0x2F00.
+    # The linker script stops the link if the image reaches it.
+    target_link_options(${TARGET_ARM} PRIVATE "$<$<CONFIG:Release>:-Wl,--defsym=__bootloader_image_limit=0x2F00>")
     target_link_options(${TARGET_ARM} PRIVATE -Xlinker -Map=$<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.map)
 
     add_custom_command(TARGET ${TARGET_ARM} POST_BUILD

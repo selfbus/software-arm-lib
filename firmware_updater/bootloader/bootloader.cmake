@@ -12,11 +12,12 @@ set(BOOTLOADER_SRC
     src/bcu_updater.cpp
     src/boot_descriptor_block.cpp
     src/bootloader.cpp
-    src/cr_startup_lpc11xx.cpp
     src/crc.cpp
     src/decompressor.cpp
     src/flash.cpp
     src/intelhex.cpp
+    ../../lpc11xx/libc_stubs.cpp
+    ../../lpc11xx/startup_lpc11xx.cpp
     src/upd_protocol.cpp
     src/update.cpp
 )
