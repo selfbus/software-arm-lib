@@ -11,8 +11,6 @@
 #include <ctype.h>
 #include <stdarg.h>
 
-Serial serial(PIO1_6, PIO1_7);
-
 // the following code is taken from kernel 2.4.17  (lib/vsprintf.c)
 static int skip_atoi(const char **s) {
     int i=0;
