@@ -467,7 +467,7 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
 
         case APCI_MEMORY_READ_PDU:
         case APCI_MEMORY_WRITE_PDU:
-            count = telegram[7] & 0x0f;                   // number of data bytes
+            count = telegram[7] & 0x3f;                   // number of data bytes, 6 bit (KNX 03_03_07 3.5.3, 3.5.4)
             address = makeWord(telegram[8], telegram[9]); // address of the data block
 
             if (apciCmd == APCI_MEMORY_WRITE_PDU)

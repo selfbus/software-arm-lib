@@ -426,6 +426,10 @@ static Telegram apciMemoryReadNumber##NUMBER##Telegrams[] = \
 MEMORY_READ_TOO_MANY(0x0D);
 MEMORY_READ_TOO_MANY(0x0E);
 MEMORY_READ_TOO_MANY(0x0F);
+// number is 6 bit wide (KNX 03_03_07 3.5.3), 16..63 must not be masked to 0..15
+MEMORY_READ_TOO_MANY(0x10);
+MEMORY_READ_TOO_MANY(0x11);
+MEMORY_READ_TOO_MANY(0x3F);
 
 static Telegram apciMemoryNumber12Telegrams[] =
 {
@@ -469,6 +473,19 @@ static Telegram apciMemoryWriteTooLongTelegrams[] =
     {END, 0, 0, 0, nullptr, {0}}
 };
 
+static Telegram apciMemoryWriteNumber18Telegrams[] =
+{
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    // number = 18 with two data octets: ignored, no response (a 4 bit mask would read 2 and write)
+    {TEL_RX, 12, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x65, 0x42, 0x92, 0x01, 0x05, 0xCD, 0xEF}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    // the memory is unchanged
+    {TEL_RX, 10, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x63, 0x46, 0x02, 0x01, 0x05}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC6}},
+    {TEL_TX, 12, 0, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x65, 0x42, 0x42, 0x01, 0x05, 0x20, 0x60}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
 // with active Verify Mode A_Memory_Write is answered with the written data or with number 0 (KNX 03_03_07 3.5.4)
 static Telegram apciMemoryWriteVerifyModeOkTelegrams[] =
 {
@@ -504,6 +521,10 @@ static Test_Case NAME = {#NAME, MANUFACTURER, DEVICE, VERSION, 0, NULL, SETUP, N
 MEMORY_TEST_CASE(testCaseMemoryReadNumber13, tc_setup, apciMemoryReadNumber0x0DTelegrams);
 MEMORY_TEST_CASE(testCaseMemoryReadNumber14, tc_setup, apciMemoryReadNumber0x0ETelegrams);
 MEMORY_TEST_CASE(testCaseMemoryReadNumber15, tc_setup, apciMemoryReadNumber0x0FTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryReadNumber16, tc_setup, apciMemoryReadNumber0x10Telegrams);
+MEMORY_TEST_CASE(testCaseMemoryReadNumber17, tc_setup, apciMemoryReadNumber0x11Telegrams);
+MEMORY_TEST_CASE(testCaseMemoryReadNumber63, tc_setup, apciMemoryReadNumber0x3FTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryWriteNumber18, tc_setup, apciMemoryWriteNumber18Telegrams);
 MEMORY_TEST_CASE(testCaseMemoryNumber12, tc_setup, apciMemoryNumber12Telegrams);
 MEMORY_TEST_CASE(testCaseMemoryWriteTooShort, tc_setup, apciMemoryWriteTooShortTelegrams);
 MEMORY_TEST_CASE(testCaseMemoryWriteTooLong, tc_setup, apciMemoryWriteTooLongTelegrams);
@@ -619,9 +640,13 @@ TEST_CASE("APCI memory services check number", "[protocol][APCI]")
     executeTest(bcuTypeToTest, &testCaseMemoryReadNumber13);
     executeTest(bcuTypeToTest, &testCaseMemoryReadNumber14);
     executeTest(bcuTypeToTest, &testCaseMemoryReadNumber15);
+    executeTest(bcuTypeToTest, &testCaseMemoryReadNumber16);
+    executeTest(bcuTypeToTest, &testCaseMemoryReadNumber17);
+    executeTest(bcuTypeToTest, &testCaseMemoryReadNumber63);
     executeTest(bcuTypeToTest, &testCaseMemoryNumber12);
     executeTest(bcuTypeToTest, &testCaseMemoryWriteTooShort);
     executeTest(bcuTypeToTest, &testCaseMemoryWriteTooLong);
+    executeTest(bcuTypeToTest, &testCaseMemoryWriteNumber18);
     if (bcuTypeToTest != BCU_1)
     {
         // Verify Mode is not available for BCU 1
