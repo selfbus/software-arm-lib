@@ -2,6 +2,14 @@ cmake_minimum_required(VERSION 3.28)
 
 project(sblib LANGUAGES CXX VERSION 2.10)
 
+# Longest APDU (octets after the TPCI octet) the telegram buffers hold. Up to 15 the buffers hold a standard frame,
+# above an L_Data_Extended frame of 9 + SBLIB_MAX_APDU_LENGTH octets (KNX 03_02_02 v01.03.03 2.4.2, p. 38).
+set(SBLIB_MAX_APDU_LENGTH 15 CACHE STRING "Longest APDU the telegram buffers hold (15..254)")
+if(NOT SBLIB_MAX_APDU_LENGTH MATCHES "^[0-9]+$" OR SBLIB_MAX_APDU_LENGTH LESS 15
+        OR SBLIB_MAX_APDU_LENGTH GREATER 254)
+    message(FATAL_ERROR "SBLIB_MAX_APDU_LENGTH (${SBLIB_MAX_APDU_LENGTH}) must be a number from 15 to 254")
+endif()
+
 set(CMAKE_VERBOSE_MAKEFILE ON CACHE BOOL "Enable verbose output from the build system")
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -64,6 +72,8 @@ add_library(${TARGET_X64} STATIC ${SBLIB_SRC}) # 64bit sblib
 foreach(target ${TARGET_ARM} ${TARGET_X86} ${TARGET_X64})
     # sblib
     target_include_directories(${target} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/inc)
+    # The telegram buffer size depends on it, so the application needs the same value
+    target_compile_definitions(${target} PUBLIC SBLIB_MAX_APDU_LENGTH=${SBLIB_MAX_APDU_LENGTH})
 endforeach()
 
 # ARM includes

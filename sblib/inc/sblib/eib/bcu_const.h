@@ -9,7 +9,37 @@
 
 #include <cstdint>
 
-constexpr uint16_t TelegramBufferSize = 23; //!> TL4, Tx/Rx KNX telegram buffer size in bytes to allocate
+#include "sblib/eib/knx_lpdu.h"
+
+#if !defined(SBLIB_MAX_APDU_LENGTH)
+    /**
+     * Longest APDU (octets after the TPCI octet) the telegram buffers hold, 15..254.
+     * Set by the CMake option of the same name; builds without CMake get the default.
+     */
+#   define SBLIB_MAX_APDU_LENGTH 15
+#endif
+
+static_assert(SBLIB_MAX_APDU_LENGTH >= LpduStandardMaxApduLength && SBLIB_MAX_APDU_LENGTH <= LpduExtendedMaxApduLength,
+              "SBLIB_MAX_APDU_LENGTH must be 15..254");
+
+/**
+ * @brief Size of a telegram buffer for an APDU of the given length, including the check octet.
+ * @details Up to 15 APDU octets a standard frame is used, above an L_Data_Extended frame
+ *          (KNX 03_02_02 v01.03.03 2.2.5.1, p. 28).
+ * @param maxApduLength Longest APDU the buffer holds
+ * @return The buffer size in octets
+ */
+constexpr uint16_t telegramBufferSize(const uint16_t maxApduLength)
+{
+    if (maxApduLength > LpduStandardMaxApduLength)
+    {
+        return LpduExtendedHeaderLength + maxApduLength + LpduChecksumLength;
+    }
+    return LpduStandardHeaderLength + maxApduLength + LpduChecksumLength;
+}
+
+/** TL4, Tx/Rx KNX telegram buffer size in bytes to allocate */
+constexpr uint16_t TelegramBufferSize = telegramBufferSize(SBLIB_MAX_APDU_LENGTH);
 
 /**
  * BCU status bits for @ref status()
