@@ -19,6 +19,12 @@
 #   include <sblib/serial.h>
 #endif
 
+/**
+ * Largest number of A_Memory_Read and A_Memory_Write: maximum APDU length of a standard frame (15) - 3
+ * (KNX 03_03_07 3.5.3, 3.5.4)
+ */
+constexpr uint8_t MEMORY_MAX_NUMBER = 12;
+
 BcuDefault::BcuDefault(UserRam* userRam, UserEeprom* userEeprom, ComObjects* comObjects, AddrTables* addrTables) :
     BcuBase(userRam, addrTables),
     userEeprom(userEeprom),
@@ -466,19 +472,39 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
 
             if (apciCmd == APCI_MEMORY_WRITE_PDU)
             {
+                if (telLength != 10 + count + 1) // telLength includes the checksum
+                {
+                    // number does not match the received data octets, ignore the telegram
+                    return (false);
+                }
+
+                ///\todo dirty workaround, should be done in subclasses BCU1, MASKVERSION701, MASKVERSION705...
+                const bool verifyMode =
+                        (getMaskVersion() > 0x1F) && (userRam->deviceControl() & DEVCTRL_MEM_AUTO_RESPONSE);
                 if (processApciMemoryWritePDU(address, &telegram[10], count))
                 {
-                    ///\todo dirty workaround, should be done in subclasses BCU1, MASKVERSION701, MASKVERSION705...
-                    if ((getMaskVersion() > 0x1F) && (userRam->deviceControl() & DEVCTRL_MEM_AUTO_RESPONSE))
+                    if (verifyMode)
                     {
-                        // autorespond only on successful write
+                        // respond with the written data
                         apciCmd = APCI_MEMORY_READ_PDU;
                     }
+                }
+                else if (verifyMode)
+                {
+                    // failed write, respond with number 0
+                    count = 0;
+                    apciCmd = APCI_MEMORY_READ_PDU;
                 }
             }
 
             if (apciCmd == APCI_MEMORY_READ_PDU)
             {
+                if (count > MEMORY_MAX_NUMBER)
+                {
+                    // does not fit into the response, respond with number 0
+                    count = 0;
+                }
+
                 if (!processApciMemoryReadPDU(address, &sendBuffer[10], count))
                 {
                     // address space unreachable, need to respond with count 0

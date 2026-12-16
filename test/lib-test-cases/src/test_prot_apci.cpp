@@ -405,6 +405,113 @@ static Test_Case testCaseApciPropertyValueWritePdu =
     apciPropertyValueWriteTelegrams
 };
 
+static void tc_setupVerifyMode(Telegram* tel, uint16_t telCount)
+{
+    tc_setup(tel, telCount);
+    bcuUnderTest->userRam->deviceControl() |= DEVCTRL_MEM_AUTO_RESPONSE;
+}
+
+// A_Memory_Read with number > 12 does not fit into the response (maximum APDU length 15 - 3, KNX 03_03_07 3.5.3):
+// response with number 0 and the requested address
+#define MEMORY_READ_TOO_MANY(NUMBER) \
+static Telegram apciMemoryReadNumber##NUMBER##Telegrams[] = \
+{ \
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}}, \
+    {TEL_RX, 10, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x63, 0x42, NUMBER, 0x01, 0x05}}, \
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}}, \
+    {TEL_TX, 10, 0, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x63, 0x42, 0x40, 0x01, 0x05}}, \
+    {END, 0, 0, 0, nullptr, {0}} \
+}
+
+MEMORY_READ_TOO_MANY(0x0D);
+MEMORY_READ_TOO_MANY(0x0E);
+MEMORY_READ_TOO_MANY(0x0F);
+
+static Telegram apciMemoryNumber12Telegrams[] =
+{
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    // A_Memory_Write number = 12 with 12 data octets, the longest standard frame
+    {TEL_RX, 22, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x6F, 0x42, 0x8C, 0x01, 0x30,
+                              0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    // A_Memory_Read number = 12 returns the written data
+    {TEL_RX, 10, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x63, 0x46, 0x0C, 0x01, 0x30}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC6}},
+    {TEL_TX, 22, 0, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x6F, 0x42, 0x4C, 0x01, 0x30,
+                              0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
+// A_Memory_Write with number not equal to the received data octets is ignored (KNX 03_03_07 3.5.4)
+static Telegram apciMemoryWriteTooShortTelegrams[] =
+{
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    // number = 2, but only one data octet: ignored, no response
+    {TEL_RX, 11, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x64, 0x42, 0x82, 0x01, 0x05, 0xCD}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    // the memory is unchanged
+    {TEL_RX, 10, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x63, 0x46, 0x02, 0x01, 0x05}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC6}},
+    {TEL_TX, 12, 0, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x65, 0x42, 0x42, 0x01, 0x05, 0x20, 0x60}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
+static Telegram apciMemoryWriteTooLongTelegrams[] =
+{
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    // number = 1, but two data octets: ignored, no response
+    {TEL_RX, 12, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x65, 0x42, 0x81, 0x01, 0x05, 0xCD, 0xEF}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    // the memory is unchanged
+    {TEL_RX, 10, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x63, 0x46, 0x02, 0x01, 0x05}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC6}},
+    {TEL_TX, 12, 0, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x65, 0x42, 0x42, 0x01, 0x05, 0x20, 0x60}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
+// with active Verify Mode A_Memory_Write is answered with the written data or with number 0 (KNX 03_03_07 3.5.4)
+static Telegram apciMemoryWriteVerifyModeOkTelegrams[] =
+{
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    {TEL_RX, 12, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x65, 0x42, 0x82, 0x01, 0x05, 0xCD, 0xEF}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    {TEL_TX, 12, 0, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x65, 0x42, 0x42, 0x01, 0x05, 0xCD, 0xEF}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
+static Telegram apciMemoryWriteVerifyModeFailedTelegrams[] =
+{
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    // address 0xFFF0 is not reachable
+    {TEL_RX, 11, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x64, 0x42, 0x81, 0xFF, 0xF0, 0xAA}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    {TEL_TX, 10, 0, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x63, 0x42, 0x40, 0xFF, 0xF0}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
+// without Verify Mode a failed A_Memory_Write is not answered
+static Telegram apciMemoryWriteVerifyModeInactiveFailedTelegrams[] =
+{
+    {TEL_RX,  7, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    {TEL_RX, 11, 0, 0, NULL, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x64, 0x42, 0x81, 0xFF, 0xF0, 0xAA}},
+    {TEL_TX,  7, 1, 0, NULL, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
+#define MEMORY_TEST_CASE(NAME, SETUP, TELEGRAMS) \
+static Test_Case NAME = {#NAME, MANUFACTURER, DEVICE, VERSION, 0, NULL, SETUP, NULL, NULL, NULL, TELEGRAMS}
+
+MEMORY_TEST_CASE(testCaseMemoryReadNumber13, tc_setup, apciMemoryReadNumber0x0DTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryReadNumber14, tc_setup, apciMemoryReadNumber0x0ETelegrams);
+MEMORY_TEST_CASE(testCaseMemoryReadNumber15, tc_setup, apciMemoryReadNumber0x0FTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryNumber12, tc_setup, apciMemoryNumber12Telegrams);
+MEMORY_TEST_CASE(testCaseMemoryWriteTooShort, tc_setup, apciMemoryWriteTooShortTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryWriteTooLong, tc_setup, apciMemoryWriteTooLongTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryWriteVerifyModeOk, tc_setupVerifyMode, apciMemoryWriteVerifyModeOkTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryWriteVerifyModeFailed, tc_setupVerifyMode, apciMemoryWriteVerifyModeFailedTelegrams);
+MEMORY_TEST_CASE(testCaseMemoryWriteVerifyModeInactiveFailed, tc_setup,
+                 apciMemoryWriteVerifyModeInactiveFailedTelegrams);
+
 TEST_CASE("APCI processing", "[protocol][APCI]")
 {
     BcuType bcuTypeToTest;
@@ -491,5 +598,36 @@ TEST_CASE("APCI processing", "[protocol][APCI]")
         ///\todo fails for SYSTEMB
         // executeTest(bcuTypeToTest, &testCaseApciPropertyValueWritePdu);
     }
+}
+
+TEST_CASE("APCI memory services check number", "[protocol][APCI]")
+{
+    BcuType bcuTypeToTest = BCU_1;
+    SECTION("BCU 1") {
+        bcuTypeToTest = BCU_1;
+    }
+    SECTION("BCU 2") {
+        bcuTypeToTest = BCU_2;
+    }
+    SECTION("BCU 0x0701 (BIM112)") {
+        bcuTypeToTest = BCU_0701;
+    }
+    SECTION("BCU 0x0705 (BIM112)") {
+        bcuTypeToTest = BCU_0705;
+    }
+
+    executeTest(bcuTypeToTest, &testCaseMemoryReadNumber13);
+    executeTest(bcuTypeToTest, &testCaseMemoryReadNumber14);
+    executeTest(bcuTypeToTest, &testCaseMemoryReadNumber15);
+    executeTest(bcuTypeToTest, &testCaseMemoryNumber12);
+    executeTest(bcuTypeToTest, &testCaseMemoryWriteTooShort);
+    executeTest(bcuTypeToTest, &testCaseMemoryWriteTooLong);
+    if (bcuTypeToTest != BCU_1)
+    {
+        // Verify Mode is not available for BCU 1
+        executeTest(bcuTypeToTest, &testCaseMemoryWriteVerifyModeOk);
+        executeTest(bcuTypeToTest, &testCaseMemoryWriteVerifyModeFailed);
+    }
+    executeTest(bcuTypeToTest, &testCaseMemoryWriteVerifyModeInactiveFailed);
 }
 
