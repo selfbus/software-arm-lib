@@ -250,7 +250,7 @@ namespace
                                         0x00, 0x64, 1, 0x00};
 } // namespace
 
-TEST_CASE("LPDU standard frame: addresses, address type and size","[SBLIB][KNX][LPDU]")
+TEST_CASE("LPDU standard frame: addresses, address type and size", "[SBLIB][KNX][LPDU]")
 {
     CHECK(frameType(StandardGroup) == FRAME_STANDARD);
     CHECK(senderAddress(StandardGroup) == 0x1102);
@@ -264,7 +264,7 @@ TEST_CASE("LPDU standard frame: addresses, address type and size","[SBLIB][KNX][
     CHECK(telegramSize(StandardPhysical) == 22); // 7 octets up to the TPCI octet and 15 APDU octets
 }
 
-TEST_CASE("LPDU extended frame: addresses, address type, frame format and size","[SBLIB][KNX][LPDU]")
+TEST_CASE("LPDU extended frame: addresses, address type, frame format and size", "[SBLIB][KNX][LPDU]")
 {
     CHECK(frameType(ExtendedGroup) == FRAME_EXTENDED);
     CHECK(senderAddress(ExtendedGroup) == 0x1102);
@@ -281,7 +281,7 @@ TEST_CASE("LPDU extended frame: addresses, address type, frame format and size",
     CHECK(extendedFrameFormat(ExtendedZone) == 0x04);
 }
 
-TEST_CASE("LPDU set the addresses of a standard and an extended frame","[SBLIB][KNX][LPDU]")
+TEST_CASE("LPDU set the addresses of a standard and an extended frame", "[SBLIB][KNX][LPDU]")
 {
     uint8_t telegram[sizeof(ExtendedGroup)];
 
@@ -302,7 +302,7 @@ TEST_CASE("LPDU set the addresses of a standard and an extended frame","[SBLIB][
     CHECK(memcmp(telegram, extendedExpected, sizeof(extendedExpected)) == 0);
 }
 
-TEST_CASE("LPDU telegram buffer size for the longest APDU","[SBLIB][KNX][LPDU]")
+TEST_CASE("LPDU telegram buffer size for the longest APDU", "[SBLIB][KNX][LPDU]")
 {
     // KNX 03_02_02 v01.03.03 2.4.2, p. 38: a correct standard frame has 8..23 octets, a correct extended frame
     // 9..263 octets, each including the check octet
