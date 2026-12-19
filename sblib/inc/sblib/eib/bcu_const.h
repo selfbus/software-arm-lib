@@ -7,9 +7,9 @@
 #ifndef SBLIB_KNX_BCU_CONST_H_
 #define SBLIB_KNX_BCU_CONST_H_
 
-#include <cstdint>
-
 #include "sblib/eib/knx_lpdu.h"
+
+#include <cstdint>
 
 #if !defined(SBLIB_MAX_APDU_LENGTH)
     /**
