@@ -65,6 +65,25 @@ TEST_CASE("APCI memory number", "[SBLIB][KNX][APCI]")
     REQUIRE(apciMemoryNumber(telegram) == number);
 }
 
+TEST_CASE("APCI memory number outside the 6 bit", "[SBLIB][KNX][APCI]")
+{
+    // only the lower 6 bits of the new number are used, the APCI bits 7..6 are kept
+    const auto [number, expectedNumber] = GENERATE(table<uint8_t, uint8_t>({{0xFF, 0x3F}, {64, 0}}));
+    const uint8_t fill = GENERATE(as<uint8_t>(), 0x00, 0xFF);
+    INFO("number " << static_cast<int>(number) << ", fill " << static_cast<int>(fill));
+
+    uint8_t telegram[TestTelegramSize];
+    std::fill(std::begin(telegram), std::end(telegram), fill);
+    uint8_t expected[TestTelegramSize];
+    std::fill(std::begin(expected), std::end(expected), fill);
+    expected[SpecNumberOctet] = static_cast<uint8_t>((fill & ~SpecNumberMask) | expectedNumber);
+
+    setApciMemoryNumber(telegram, number);
+
+    REQUIRE(std::equal(std::begin(telegram), std::end(telegram), std::begin(expected)));
+    REQUIRE(apciMemoryNumber(telegram) == expectedNumber);
+}
+
 TEST_CASE("APCI memory address", "[SBLIB][KNX][APCI]")
 {
     const uint16_t address = GENERATE(as<uint16_t>(), 0x0000, 0x0105, 0xFFFF);
