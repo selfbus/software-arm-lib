@@ -24,6 +24,7 @@
 
 #include <cstdint>
 
+constexpr uint8_t LPDU_CHECKSUM_LENGTH = 1;            //!< Check octet at the end of a frame
 
 /**
  * Default physical address 15.15.255
@@ -34,11 +35,6 @@ constexpr uint16_t PHY_ADDR_DEFAULT = 0xffff;
  * Broadcast address 0.0.0
  */
 constexpr uint16_t PHY_ADDR_BROADCAST = 0;
-
-/**
- * Length of the checksum at the end of a frame (check octet, see KNX spec 2.1 3/2/2)
- */
-constexpr uint8_t LpduChecksumLength = 1;
 
 /**
  *  KNX Priority

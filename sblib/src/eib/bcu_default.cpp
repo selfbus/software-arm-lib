@@ -466,7 +466,7 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
 
             if (apciCmd == APCI_MEMORY_WRITE_PDU)
             {
-                if (telLength != ApciMemoryDataOffset + count + LpduChecksumLength)
+                if (telLength != APCI_MEMORY_DATA_OFFSET + count + LPDU_CHECKSUM_LENGTH)
                 {
                     // number does not match the received data octets, ignore the telegram
                     return (false);
@@ -494,7 +494,7 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
 
             if (apciCmd == APCI_MEMORY_READ_PDU)
             {
-                if (count > ApciMemoryMaxNumber)
+                if (count > APCI_MEMORY_MAX_NUMBER)
                 {
                     // does not fit into the response, respond with number 0
                     count = 0;

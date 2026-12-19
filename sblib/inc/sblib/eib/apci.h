@@ -20,27 +20,27 @@
  * Maximum APDU length of a standard frame, the length field of the NPDU has 4 bits
  * @details <br>see KNX spec 2.1 3/5/1 4.3.7 (Max APDU length 15..254)</b>
  */
-constexpr uint8_t ApduMaxLengthStandardFrame = 15;
+constexpr uint8_t APDU_MAX_LENGTH_STANDARD_FRAME = 15;
 
 /**
  * A_Memory_Read-PDU, A_Memory_Response-PDU and A_Memory_Write-PDU: octets, masks and limits
  * @details <br>see KNX spec 2.1 3/3/7 3.5.3 and 3.5.4</b>
  */
-constexpr uint8_t ApciMemoryNumber_Pos = 0;                                 //!< Position of the number in the octet
-constexpr uint8_t ApciMemoryNumber_Msk = 0x3f << ApciMemoryNumber_Pos;      //!< Bitmask of the 6 bit number
-constexpr uint8_t ApciMemoryAddressHighByte = APCI_LOW_BYTE + 1;            //!< Octet of the address high byte
-constexpr uint8_t ApciMemoryAddressLowByte = ApciMemoryAddressHighByte + 1; //!< Octet of the address low byte
-constexpr uint8_t ApciMemoryDataOffset = ApciMemoryAddressLowByte + 1;      //!< Octet of the first data byte
+constexpr uint8_t APCI_MEMORY_NUMBER_Pos = 0;                                       //!< Position of the number
+constexpr uint8_t APCI_MEMORY_NUMBER_Msk = 0x3f << APCI_MEMORY_NUMBER_Pos;          //!< Bitmask of the 6 bit number
+constexpr uint8_t APCI_MEMORY_ADDRESS_HIGH_BYTE = APCI_LOW_BYTE + 1;                //!< Octet of the address high byte
+constexpr uint8_t APCI_MEMORY_ADDRESS_LOW_BYTE = APCI_MEMORY_ADDRESS_HIGH_BYTE + 1; //!< Octet of the address low byte
+constexpr uint8_t APCI_MEMORY_DATA_OFFSET = APCI_MEMORY_ADDRESS_LOW_BYTE + 1;       //!< Octet of the first data byte
 
 /**
  * APDU octets in front of the data: number and address
  */
-constexpr uint8_t ApciMemoryHeaderLength = ApciMemoryDataOffset - APCI_LOW_BYTE;
+constexpr uint8_t APCI_MEMORY_HEADER_LENGTH = APCI_MEMORY_DATA_OFFSET - APCI_LOW_BYTE;
 
 /**
  * Largest number that fits into a standard frame
  */
-constexpr uint8_t ApciMemoryMaxNumber = ApduMaxLengthStandardFrame - ApciMemoryHeaderLength;
+constexpr uint8_t APCI_MEMORY_MAX_NUMBER = APDU_MAX_LENGTH_STANDARD_FRAME - APCI_MEMORY_HEADER_LENGTH;
 
 /**
  * Application Layer commands (APCI)
@@ -179,7 +179,7 @@ void setApciCommand(unsigned char* telegram, ApciCommand newApciCommand, uint8_t
  */
 [[nodiscard]] ALWAYS_INLINE uint8_t apciMemoryNumber(const uint8_t* telegram)
 {
-    return ((telegram[APCI_LOW_BYTE] & ApciMemoryNumber_Msk) >> ApciMemoryNumber_Pos);
+    return ((telegram[APCI_LOW_BYTE] & APCI_MEMORY_NUMBER_Msk) >> APCI_MEMORY_NUMBER_Pos);
 }
 
 /**
@@ -190,8 +190,8 @@ void setApciCommand(unsigned char* telegram, ApciCommand newApciCommand, uint8_t
  */
 ALWAYS_INLINE void setApciMemoryNumber(uint8_t* telegram, const uint8_t newNumber)
 {
-    telegram[APCI_LOW_BYTE] &= static_cast<uint8_t>(~ApciMemoryNumber_Msk);
-    telegram[APCI_LOW_BYTE] |= static_cast<uint8_t>((newNumber << ApciMemoryNumber_Pos) & ApciMemoryNumber_Msk);
+    telegram[APCI_LOW_BYTE] &= static_cast<uint8_t>(~APCI_MEMORY_NUMBER_Msk);
+    telegram[APCI_LOW_BYTE] |= static_cast<uint8_t>((newNumber << APCI_MEMORY_NUMBER_Pos) & APCI_MEMORY_NUMBER_Msk);
 }
 
 /**
@@ -201,7 +201,7 @@ ALWAYS_INLINE void setApciMemoryNumber(uint8_t* telegram, const uint8_t newNumbe
  */
 [[nodiscard]] ALWAYS_INLINE uint16_t apciMemoryAddress(const uint8_t* telegram)
 {
-    return (makeWord(telegram[ApciMemoryAddressHighByte], telegram[ApciMemoryAddressLowByte]));
+    return (makeWord(telegram[APCI_MEMORY_ADDRESS_HIGH_BYTE], telegram[APCI_MEMORY_ADDRESS_LOW_BYTE]));
 }
 
 /**
@@ -211,8 +211,8 @@ ALWAYS_INLINE void setApciMemoryNumber(uint8_t* telegram, const uint8_t newNumbe
  */
 ALWAYS_INLINE void setApciMemoryAddress(uint8_t* telegram, const uint16_t newAddress)
 {
-    telegram[ApciMemoryAddressHighByte] = highByte(newAddress);
-    telegram[ApciMemoryAddressLowByte] = lowByte(newAddress);
+    telegram[APCI_MEMORY_ADDRESS_HIGH_BYTE] = highByte(newAddress);
+    telegram[APCI_MEMORY_ADDRESS_LOW_BYTE] = lowByte(newAddress);
 }
 
 /**
@@ -222,7 +222,7 @@ ALWAYS_INLINE void setApciMemoryAddress(uint8_t* telegram, const uint16_t newAdd
  */
 [[nodiscard]] ALWAYS_INLINE uint8_t* apciMemoryData(uint8_t* telegram)
 {
-    return (&telegram[ApciMemoryDataOffset]);
+    return (&telegram[APCI_MEMORY_DATA_OFFSET]);
 }
 
 
