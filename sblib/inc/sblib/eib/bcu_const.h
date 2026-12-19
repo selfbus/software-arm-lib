@@ -19,7 +19,8 @@
 #   define SBLIB_MAX_APDU_LENGTH 15
 #endif
 
-static_assert(SBLIB_MAX_APDU_LENGTH >= LpduStandardMaxApduLength && SBLIB_MAX_APDU_LENGTH <= LpduExtendedMaxApduLength,
+static_assert(SBLIB_MAX_APDU_LENGTH >= LPDU_STANDARD_MAX_APDU_LENGTH &&
+              SBLIB_MAX_APDU_LENGTH <= LPDU_EXTENDED_MAX_APDU_LENGTH,
               "SBLIB_MAX_APDU_LENGTH must be 15..254");
 
 /**
@@ -31,11 +32,11 @@ static_assert(SBLIB_MAX_APDU_LENGTH >= LpduStandardMaxApduLength && SBLIB_MAX_AP
  */
 constexpr uint16_t telegramBufferSize(const uint16_t maxApduLength)
 {
-    if (maxApduLength > LpduStandardMaxApduLength)
+    if (maxApduLength > LPDU_STANDARD_MAX_APDU_LENGTH)
     {
-        return LpduExtendedHeaderLength + maxApduLength + LpduChecksumLength;
+        return LPDU_EXTENDED_HEADER_LENGTH + maxApduLength + LPDU_CHECKSUM_LENGTH;
     }
-    return LpduStandardHeaderLength + maxApduLength + LpduChecksumLength;
+    return LPDU_STANDARD_HEADER_LENGTH + maxApduLength + LPDU_CHECKSUM_LENGTH;
 }
 
 /** TL4, Tx/Rx KNX telegram buffer size in bytes to allocate */

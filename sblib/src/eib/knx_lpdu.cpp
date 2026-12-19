@@ -149,9 +149,9 @@ uint16_t telegramSize(const uint8_t* telegram)
 {
     if (frameType(telegram) == FRAME_EXTENDED)
     {
-        return LpduExtendedHeaderLength + telegram[LPDU_EXTENDED_LENGTH_BYTE];
+        return LPDU_EXTENDED_HEADER_LENGTH + telegram[LPDU_EXTENDED_LENGTH_BYTE];
     }
-    return LpduStandardHeaderLength + (telegram[NPDU_CONTROL_BYTE] & MASK_STANDARD_LENGTH);
+    return LPDU_STANDARD_HEADER_LENGTH + (telegram[NPDU_CONTROL_BYTE] & MASK_STANDARD_LENGTH);
 }
 
 void setFrameType(uint8_t* telegram, const KNXFrameType newFrameType)
