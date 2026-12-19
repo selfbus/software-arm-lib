@@ -23,8 +23,13 @@
  
 #include <catch.hpp> // If possible, include catch.hpp as last header
 
+#include <sblib/bits.h>
+#include <sblib/utils.h>
+#include <sblib/eib/apci.h>
 #include <sblib/eib/bcu_const.h>
+#include <sblib/eib/bus_const.h>
 #include <sblib/eib/knx_lpdu.h>
+#include <sblib/eib/knx_tpdu.h>
 
 
 const int testTelLength = 24;
@@ -219,54 +224,71 @@ TEST_CASE("KNX group address parsing","[SBLIB][KNX][LPDU]")
 namespace
 {
     // Frames as in KNX 03_02_02 v01.03.03: standard frame 2.2.4.1 (Figure 30, p. 27), L_Data_Extended frame 2.2.5.1
-    // (Figure 33, p. 29). Control field 2.2.2 (Figure 28, p. 26): frame type in bit 7 (1 standard, 0 extended),
-    // not repeated, data frame, low priority.
-    constexpr uint8_t StandardControlLow = 0xBC;
-    constexpr uint8_t ExtendedControlLow = 0x3C;
+    // (Figure 33, p. 29).
+    constexpr uint16_t Source = 0x1102;         // 1.1.2
+    constexpr uint16_t Group = 0x0064;          // group address 0/0/100
+    constexpr uint16_t Physical = 0x1203;       // 1.2.3
+    constexpr uint16_t NewDestination = 0x0801; // group address 1/0/1
+
+    // Control field 2.2.2 (Figure 28, p. 26): frame type in bit 7 (1 standard, 0 extended), not repeated, data frame,
+    // low priority
+    constexpr uint8_t StandardControlLow = SB_TEL_LONG_FRAME_FLAG | SB_TEL_REPEAT_FLAG | SB_TEL_ACK_FRAME_FLAG |
+                                           SB_TEL_PRIO_FLAG;
+    constexpr uint8_t ExtendedControlLow = StandardControlLow & ~SB_TEL_LONG_FRAME_FLAG;
 
     // Octet 5 of a standard frame and the extended control field CTRLE (2.2.5.3, Figure 34, p. 29) of an extended
     // frame: address type AT in bit 7, hop count in bits 4..6
-    constexpr uint8_t AddressTypeGroup = 0x80;
-    constexpr uint8_t HopCount6 = 0x60;
-    constexpr uint8_t HopCount3 = 0x30;
+    constexpr uint8_t AddressTypeGroup = T_GROUP_ADDRESS_FLAG_Msk;
+    constexpr uint8_t HopCountPos = 4;
+    constexpr uint8_t HopCount6 = 6 << HopCountPos;
+    constexpr uint8_t HopCount3 = 3 << HopCountPos;
     constexpr uint8_t EffZoneAddressed = 0x04; // CTRLE bits 0..3, EFF 0100b with AT 1: zone addressed
+
+    // TPCI octet and A_GroupValue_Write with the 6 bit value 1 in the APCI octet (KNX 03_03_07 Annex, apci.h)
+    constexpr uint8_t Tpci = T_GROUP_PDU;
+    constexpr uint8_t GroupValueOn = 1;
+    constexpr uint8_t GroupValueWriteOn = lowByte(APCI_GROUP_VALUE_WRITE_PDU) | GroupValueOn;
 
     // APDU lengths (length field: bits 0..3 of octet 5 of a standard frame, octet 6 of an extended frame, 2.2.5.6,
     // p. 30)
-    constexpr uint8_t StandardGroupApduLength = 1; // the APCI octet with a 6 bit value
+    constexpr uint8_t ShortApduLength = 1; // one octet behind the TPCI octet, e.g. the APCI octet with a 6 bit value
     constexpr uint8_t ExtendedGroupApduLength = 200;
 
-    // Source 1.1.2, destination group 0/0/100, APDU length 1 (octet 5, bits 0..3)
-    constexpr uint8_t StandardGroup[] = {StandardControlLow, 0x11, 0x02, 0x00, 0x64,
-                                         AddressTypeGroup | HopCount6 | StandardGroupApduLength, 0x00, 0x81};
+    // Source 1.1.2, destination group 0/0/100, A_GroupValue_Write (octet 5, bits 0..3: APDU length)
+    constexpr uint8_t StandardGroup[] = {StandardControlLow, HIGH_BYTE(Source), lowByte(Source), HIGH_BYTE(Group),
+                                         lowByte(Group), AddressTypeGroup | HopCount6 | ShortApduLength, Tpci,
+                                         GroupValueWriteOn};
 
     // Source 1.1.2, destination 1.2.3, the longest APDU of a standard frame
-    constexpr uint8_t StandardPhysical[] = {StandardControlLow, 0x11, 0x02, 0x12, 0x03,
-                                            HopCount6 | LpduStandardMaxApduLength, 0x00};
+    constexpr uint8_t StandardPhysical[] = {StandardControlLow, HIGH_BYTE(Source), lowByte(Source),
+                                            HIGH_BYTE(Physical), lowByte(Physical),
+                                            HopCount6 | LpduStandardMaxApduLength, Tpci};
 
     // Source 1.1.2, destination group 0/0/100, EFF 0000b
-    constexpr uint8_t ExtendedGroup[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, 0x11, 0x02, 0x00, 0x64,
-                                         ExtendedGroupApduLength, 0x00};
+    constexpr uint8_t ExtendedGroup[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, HIGH_BYTE(Source),
+                                         lowByte(Source), HIGH_BYTE(Group), lowByte(Group), ExtendedGroupApduLength,
+                                         Tpci};
 
     // Source 1.1.2, destination 1.2.3, EFF 0000b, the longest APDU of an extended frame
-    constexpr uint8_t ExtendedPhysical[] = {ExtendedControlLow, HopCount3, 0x11, 0x02, 0x12, 0x03,
-                                            LpduExtendedMaxApduLength, 0x00};
+    constexpr uint8_t ExtendedPhysical[] = {ExtendedControlLow, HopCount3, HIGH_BYTE(Source), lowByte(Source),
+                                            HIGH_BYTE(Physical), lowByte(Physical), LpduExtendedMaxApduLength, Tpci};
 
     // Source 1.1.2, zone addressed, EFF 0100b
-    constexpr uint8_t ExtendedZone[] = {ExtendedControlLow, AddressTypeGroup | HopCount6 | EffZoneAddressed, 0x11, 0x02,
-                                        0x00, 0x64, 1, 0x00};
+    constexpr uint8_t ExtendedZone[] = {ExtendedControlLow, AddressTypeGroup | HopCount6 | EffZoneAddressed,
+                                        HIGH_BYTE(Source), lowByte(Source), HIGH_BYTE(Group), lowByte(Group),
+                                        ShortApduLength, Tpci};
 } // namespace
 
 TEST_CASE("LPDU standard frame: addresses, address type and size", "[SBLIB][KNX][LPDU]")
 {
     CHECK(frameType(StandardGroup) == FRAME_STANDARD);
-    CHECK(senderAddress(StandardGroup) == 0x1102);
-    CHECK(destinationAddress(StandardGroup) == 0x0064);
+    CHECK(senderAddress(StandardGroup) == Source);
+    CHECK(destinationAddress(StandardGroup) == Group);
     CHECK(isGroupAddress(StandardGroup));
     CHECK(extendedFrameFormat(StandardGroup) == 0);
     CHECK(telegramSize(StandardGroup) == sizeof(StandardGroup));
 
-    CHECK(destinationAddress(StandardPhysical) == 0x1203);
+    CHECK(destinationAddress(StandardPhysical) == Physical);
     CHECK_FALSE(isGroupAddress(StandardPhysical));
     CHECK(telegramSize(StandardPhysical) == LpduStandardHeaderLength + LpduStandardMaxApduLength);
 }
@@ -274,13 +296,13 @@ TEST_CASE("LPDU standard frame: addresses, address type and size", "[SBLIB][KNX]
 TEST_CASE("LPDU extended frame: addresses, address type, frame format and size", "[SBLIB][KNX][LPDU]")
 {
     CHECK(frameType(ExtendedGroup) == FRAME_EXTENDED);
-    CHECK(senderAddress(ExtendedGroup) == 0x1102);
-    CHECK(destinationAddress(ExtendedGroup) == 0x0064);
+    CHECK(senderAddress(ExtendedGroup) == Source);
+    CHECK(destinationAddress(ExtendedGroup) == Group);
     CHECK(isGroupAddress(ExtendedGroup));
     CHECK(extendedFrameFormat(ExtendedGroup) == 0);
     CHECK(telegramSize(ExtendedGroup) == LpduExtendedHeaderLength + ExtendedGroupApduLength);
 
-    CHECK(destinationAddress(ExtendedPhysical) == 0x1203);
+    CHECK(destinationAddress(ExtendedPhysical) == Physical);
     CHECK_FALSE(isGroupAddress(ExtendedPhysical));
     CHECK(extendedFrameFormat(ExtendedPhysical) == 0);
     CHECK(telegramSize(ExtendedPhysical) == LpduExtendedHeaderLength + LpduExtendedMaxApduLength);
@@ -294,18 +316,20 @@ TEST_CASE("LPDU set the addresses of a standard and an extended frame", "[SBLIB]
 
     // standard frame: octets 1/2 and 3/4, octet 5 stays
     memcpy(telegram, StandardGroup, sizeof(StandardGroup));
-    setSenderAddress(telegram, 0x1203);
-    setDestinationAddress(telegram, 0x0801);
-    const uint8_t standardExpected[] = {StandardControlLow, 0x12, 0x03, 0x08, 0x01,
-                                        AddressTypeGroup | HopCount6 | StandardGroupApduLength, 0x00, 0x81};
+    setSenderAddress(telegram, Physical);
+    setDestinationAddress(telegram, NewDestination);
+    const uint8_t standardExpected[] = {StandardControlLow, HIGH_BYTE(Physical), lowByte(Physical),
+                                        HIGH_BYTE(NewDestination), lowByte(NewDestination),
+                                        AddressTypeGroup | HopCount6 | ShortApduLength, Tpci, GroupValueWriteOn};
     CHECK(memcmp(telegram, standardExpected, sizeof(standardExpected)) == 0);
 
     // extended frame: octets 2/3 and 4/5, CTRLE (octet 1) and the length field (octet 6) stay
     memcpy(telegram, ExtendedGroup, sizeof(ExtendedGroup));
-    setSenderAddress(telegram, 0x1203);
-    setDestinationAddress(telegram, 0x0801);
-    const uint8_t extendedExpected[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, 0x12, 0x03, 0x08, 0x01,
-                                        ExtendedGroupApduLength, 0x00};
+    setSenderAddress(telegram, Physical);
+    setDestinationAddress(telegram, NewDestination);
+    const uint8_t extendedExpected[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, HIGH_BYTE(Physical),
+                                        lowByte(Physical), HIGH_BYTE(NewDestination), lowByte(NewDestination),
+                                        ExtendedGroupApduLength, Tpci};
     CHECK(memcmp(telegram, extendedExpected, sizeof(extendedExpected)) == 0);
 }
 
