@@ -19,12 +19,6 @@
 #   include <sblib/serial.h>
 #endif
 
-/**
- * Largest number of A_Memory_Read and A_Memory_Write: maximum APDU length of a standard frame (15) - 3
- * (KNX 03_03_07 3.5.3, 3.5.4)
- */
-constexpr uint8_t MEMORY_MAX_NUMBER = 12;
-
 BcuDefault::BcuDefault(UserRam* userRam, UserEeprom* userEeprom, ComObjects* comObjects, AddrTables* addrTables) :
     BcuBase(userRam, addrTables),
     userEeprom(userEeprom),
@@ -467,12 +461,12 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
 
         case APCI_MEMORY_READ_PDU:
         case APCI_MEMORY_WRITE_PDU:
-            count = telegram[7] & 0x3f;                   // number of data bytes, 6 bit (KNX 03_03_07 3.5.3, 3.5.4)
-            address = makeWord(telegram[8], telegram[9]); // address of the data block
+            count = apciMemoryNumber(telegram);    // number of data bytes, 6 bit (KNX 03_03_07 3.5.3, 3.5.4)
+            address = apciMemoryAddress(telegram); // address of the data block
 
             if (apciCmd == APCI_MEMORY_WRITE_PDU)
             {
-                if (telLength != 10 + count + 1) // telLength includes the checksum
+                if (telLength != ApciMemoryDataOffset + count + LpduChecksumLength)
                 {
                     // number does not match the received data octets, ignore the telegram
                     return (false);
@@ -481,7 +475,7 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
                 ///\todo dirty workaround, should be done in subclasses BCU1, MASKVERSION701, MASKVERSION705...
                 const bool verifyMode =
                         (getMaskVersion() > 0x1F) && (userRam->deviceControl() & DEVCTRL_MEM_AUTO_RESPONSE);
-                if (processApciMemoryWritePDU(address, &telegram[10], count))
+                if (processApciMemoryWritePDU(address, apciMemoryData(telegram), count))
                 {
                     if (verifyMode)
                     {
@@ -499,13 +493,13 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
 
             if (apciCmd == APCI_MEMORY_READ_PDU)
             {
-                if (count > MEMORY_MAX_NUMBER)
+                if (count > ApciMemoryMaxNumber)
                 {
                     // does not fit into the response, respond with number 0
                     count = 0;
                 }
 
-                if (!processApciMemoryReadPDU(address, &sendBuffer[10], count))
+                if (!processApciMemoryReadPDU(address, apciMemoryData(sendBuffer), count))
                 {
                     // address space unreachable, need to respond with count 0
                     count = 0;
@@ -514,8 +508,7 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
                 // send a APCI_MEMORY_RESPONSE_PDU response
                 sendBuffer[5] = 0x60 + count + 3; // routing count in high nibble + response length in low nibble
                 setApciCommand(sendBuffer, APCI_MEMORY_RESPONSE_PDU, count);
-                sendBuffer[8] = HIGH_BYTE(address);
-                sendBuffer[9] = lowByte(address);
+                setApciMemoryAddress(sendBuffer, address);
                 return (true);
             }
             break;
