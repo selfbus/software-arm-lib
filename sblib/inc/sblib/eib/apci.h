@@ -177,7 +177,7 @@ void setApciCommand(unsigned char* telegram, ApciCommand newApciCommand, uint8_t
  * @param telegram Pointer to the telegram buffer
  * @return The 6 bit number of data bytes
  */
-ALWAYS_INLINE uint8_t apciMemoryNumber(const uint8_t* telegram)
+[[nodiscard]] ALWAYS_INLINE uint8_t apciMemoryNumber(const uint8_t* telegram)
 {
     return ((telegram[APCI_LOW_BYTE] & ApciMemoryNumber_Msk) >> ApciMemoryNumber_Pos);
 }
@@ -199,7 +199,7 @@ ALWAYS_INLINE void setApciMemoryNumber(uint8_t* telegram, const uint8_t newNumbe
  * @param telegram Pointer to the telegram buffer
  * @return The memory address
  */
-ALWAYS_INLINE uint16_t apciMemoryAddress(const uint8_t* telegram)
+[[nodiscard]] ALWAYS_INLINE uint16_t apciMemoryAddress(const uint8_t* telegram)
 {
     return (makeWord(telegram[ApciMemoryAddressHighByte], telegram[ApciMemoryAddressLowByte]));
 }
@@ -220,7 +220,7 @@ ALWAYS_INLINE void setApciMemoryAddress(uint8_t* telegram, const uint16_t newAdd
  * @param telegram Pointer to the telegram buffer
  * @return Pointer to the first data byte
  */
-ALWAYS_INLINE uint8_t* apciMemoryData(uint8_t* telegram)
+[[nodiscard]] ALWAYS_INLINE uint8_t* apciMemoryData(uint8_t* telegram)
 {
     return (&telegram[ApciMemoryDataOffset]);
 }
