@@ -610,16 +610,20 @@ TEST_CASE("APCI processing", "[protocol][APCI]")
 TEST_CASE("APCI memory services check number", "[protocol][APCI]")
 {
     BcuType bcuTypeToTest = BCU_1;
-    SECTION("BCU 1") {
+    SECTION("BCU 1")
+    {
         bcuTypeToTest = BCU_1;
     }
-    SECTION("BCU 2") {
+    SECTION("BCU 2")
+    {
         bcuTypeToTest = BCU_2;
     }
-    SECTION("BCU 0x0701 (BIM112)") {
+    SECTION("BCU 0x0701 (BIM112)")
+    {
         bcuTypeToTest = BCU_0701;
     }
-    SECTION("BCU 0x0705 (BIM112)") {
+    SECTION("BCU 0x0705 (BIM112)")
+    {
         bcuTypeToTest = BCU_0705;
     }
 

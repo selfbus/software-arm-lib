@@ -26,8 +26,8 @@ constexpr uint8_t ApduMaxLengthStandardFrame = 15;
  * A_Memory_Read-PDU, A_Memory_Response-PDU and A_Memory_Write-PDU: octets, masks and limits
  * @details <br>see KNX spec 2.1 3/3/7 3.5.3 and 3.5.4</b>
  */
-constexpr uint8_t ApciMemoryNumber_Pos = 0;                            //!< Position of the number in @ref APCI_LOW_BYTE
-constexpr uint8_t ApciMemoryNumber_Msk = 0x3f << ApciMemoryNumber_Pos; //!< Bitmask of the 6 bit number
+constexpr uint8_t ApciMemoryNumber_Pos = 0;                                 //!< Position of the number in the octet
+constexpr uint8_t ApciMemoryNumber_Msk = 0x3f << ApciMemoryNumber_Pos;      //!< Bitmask of the 6 bit number
 constexpr uint8_t ApciMemoryAddressHighByte = APCI_LOW_BYTE + 1;            //!< Octet of the address high byte
 constexpr uint8_t ApciMemoryAddressLowByte = ApciMemoryAddressHighByte + 1; //!< Octet of the address low byte
 constexpr uint8_t ApciMemoryDataOffset = ApciMemoryAddressLowByte + 1;      //!< Octet of the first data byte
