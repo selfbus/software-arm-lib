@@ -231,19 +231,26 @@ namespace
     constexpr uint8_t HopCount3 = 0x30;
     constexpr uint8_t EffZoneAddressed = 0x04; // CTRLE bits 0..3, EFF 0100b with AT 1: zone addressed
 
+    // APDU lengths (length field: bits 0..3 of octet 5 of a standard frame, octet 6 of an extended frame, 2.2.5.6,
+    // p. 30)
+    constexpr uint8_t StandardGroupApduLength = 1; // the APCI octet with a 6 bit value
+    constexpr uint8_t ExtendedGroupApduLength = 200;
+
     // Source 1.1.2, destination group 0/0/100, APDU length 1 (octet 5, bits 0..3)
     constexpr uint8_t StandardGroup[] = {StandardControlLow, 0x11, 0x02, 0x00, 0x64,
-                                         AddressTypeGroup | HopCount6 | 1, 0x00, 0x81};
+                                         AddressTypeGroup | HopCount6 | StandardGroupApduLength, 0x00, 0x81};
 
-    // Source 1.1.2, destination 1.1.101, APDU length 15
-    constexpr uint8_t StandardPhysical[] = {StandardControlLow, 0x11, 0x02, 0x11, 0x65, HopCount6 | 15, 0x00};
+    // Source 1.1.2, destination 1.2.3, the longest APDU of a standard frame
+    constexpr uint8_t StandardPhysical[] = {StandardControlLow, 0x11, 0x02, 0x12, 0x03,
+                                            HopCount6 | LpduStandardMaxApduLength, 0x00};
 
-    // Source 1.1.2, destination group 0/0/100, EFF 0000b, length field (octet 6) 200 (2.2.5.6, p. 30)
-    constexpr uint8_t ExtendedGroup[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, 0x11, 0x02, 0x00, 0x64, 200,
-                                         0x00};
+    // Source 1.1.2, destination group 0/0/100, EFF 0000b
+    constexpr uint8_t ExtendedGroup[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, 0x11, 0x02, 0x00, 0x64,
+                                         ExtendedGroupApduLength, 0x00};
 
-    // Source 1.1.2, destination 1.1.101, EFF 0000b, length field 254, the longest APDU of an extended frame
-    constexpr uint8_t ExtendedPhysical[] = {ExtendedControlLow, HopCount3, 0x11, 0x02, 0x11, 0x65, 254, 0x00};
+    // Source 1.1.2, destination 1.2.3, EFF 0000b, the longest APDU of an extended frame
+    constexpr uint8_t ExtendedPhysical[] = {ExtendedControlLow, HopCount3, 0x11, 0x02, 0x12, 0x03,
+                                            LpduExtendedMaxApduLength, 0x00};
 
     // Source 1.1.2, zone addressed, EFF 0100b
     constexpr uint8_t ExtendedZone[] = {ExtendedControlLow, AddressTypeGroup | HopCount6 | EffZoneAddressed, 0x11, 0x02,
@@ -259,9 +266,9 @@ TEST_CASE("LPDU standard frame: addresses, address type and size", "[SBLIB][KNX]
     CHECK(extendedFrameFormat(StandardGroup) == 0);
     CHECK(telegramSize(StandardGroup) == sizeof(StandardGroup));
 
-    CHECK(destinationAddress(StandardPhysical) == 0x1165);
+    CHECK(destinationAddress(StandardPhysical) == 0x1203);
     CHECK_FALSE(isGroupAddress(StandardPhysical));
-    CHECK(telegramSize(StandardPhysical) == 22); // 7 octets up to the TPCI octet and 15 APDU octets
+    CHECK(telegramSize(StandardPhysical) == LpduStandardHeaderLength + LpduStandardMaxApduLength);
 }
 
 TEST_CASE("LPDU extended frame: addresses, address type, frame format and size", "[SBLIB][KNX][LPDU]")
@@ -271,14 +278,14 @@ TEST_CASE("LPDU extended frame: addresses, address type, frame format and size",
     CHECK(destinationAddress(ExtendedGroup) == 0x0064);
     CHECK(isGroupAddress(ExtendedGroup));
     CHECK(extendedFrameFormat(ExtendedGroup) == 0);
-    CHECK(telegramSize(ExtendedGroup) == 208);   // 8 octets up to the TPCI octet and 200 APDU octets
+    CHECK(telegramSize(ExtendedGroup) == LpduExtendedHeaderLength + ExtendedGroupApduLength);
 
-    CHECK(destinationAddress(ExtendedPhysical) == 0x1165);
+    CHECK(destinationAddress(ExtendedPhysical) == 0x1203);
     CHECK_FALSE(isGroupAddress(ExtendedPhysical));
     CHECK(extendedFrameFormat(ExtendedPhysical) == 0);
-    CHECK(telegramSize(ExtendedPhysical) == 262); // 8 and 254
+    CHECK(telegramSize(ExtendedPhysical) == LpduExtendedHeaderLength + LpduExtendedMaxApduLength);
 
-    CHECK(extendedFrameFormat(ExtendedZone) == 0x04);
+    CHECK(extendedFrameFormat(ExtendedZone) == EffZoneAddressed);
 }
 
 TEST_CASE("LPDU set the addresses of a standard and an extended frame", "[SBLIB][KNX][LPDU]")
@@ -287,18 +294,18 @@ TEST_CASE("LPDU set the addresses of a standard and an extended frame", "[SBLIB]
 
     // standard frame: octets 1/2 and 3/4, octet 5 stays
     memcpy(telegram, StandardGroup, sizeof(StandardGroup));
-    setSenderAddress(telegram, 0x1165);
+    setSenderAddress(telegram, 0x1203);
     setDestinationAddress(telegram, 0x0801);
-    const uint8_t standardExpected[] = {StandardControlLow, 0x11, 0x65, 0x08, 0x01,
-                                        AddressTypeGroup | HopCount6 | 1, 0x00, 0x81};
+    const uint8_t standardExpected[] = {StandardControlLow, 0x12, 0x03, 0x08, 0x01,
+                                        AddressTypeGroup | HopCount6 | StandardGroupApduLength, 0x00, 0x81};
     CHECK(memcmp(telegram, standardExpected, sizeof(standardExpected)) == 0);
 
     // extended frame: octets 2/3 and 4/5, CTRLE (octet 1) and the length field (octet 6) stay
     memcpy(telegram, ExtendedGroup, sizeof(ExtendedGroup));
-    setSenderAddress(telegram, 0x1165);
+    setSenderAddress(telegram, 0x1203);
     setDestinationAddress(telegram, 0x0801);
-    const uint8_t extendedExpected[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, 0x11, 0x65, 0x08, 0x01, 200,
-                                        0x00};
+    const uint8_t extendedExpected[] = {ExtendedControlLow, AddressTypeGroup | HopCount6, 0x12, 0x03, 0x08, 0x01,
+                                        ExtendedGroupApduLength, 0x00};
     CHECK(memcmp(telegram, extendedExpected, sizeof(extendedExpected)) == 0);
 }
 
@@ -306,10 +313,10 @@ TEST_CASE("LPDU telegram buffer size for the longest APDU", "[SBLIB][KNX][LPDU]"
 {
     // KNX 03_02_02 v01.03.03 2.4.2, p. 38: a correct standard frame has 8..23 octets, a correct extended frame
     // 9..263 octets, each including the check octet
-    CHECK(telegramBufferSize(0) == 8);     // shortest standard frame, no octet after the TPCI octet
-    CHECK(telegramBufferSize(15) == 23);   // longest standard frame
-    CHECK(telegramBufferSize(16) == 25);   // shortest APDU that needs an extended frame
-    CHECK(telegramBufferSize(254) == 263); // longest extended frame
+    CHECK(telegramBufferSize(0) == 8);                              // shortest standard frame, no APDU octet
+    CHECK(telegramBufferSize(LpduStandardMaxApduLength) == 23);     // longest standard frame
+    CHECK(telegramBufferSize(LpduStandardMaxApduLength + 1) == 25); // shortest APDU that needs an extended frame
+    CHECK(telegramBufferSize(LpduExtendedMaxApduLength) == 263);    // longest extended frame
 }
 
 /** @}*/
