@@ -472,10 +472,11 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
                     return (false);
                 }
 
+                const bool written = processApciMemoryWritePDU(address, apciMemoryData(telegram), count);
+                // after the write: the written data can switch the Verify Mode in Device Control
                 ///\todo dirty workaround, should be done in subclasses BCU1, MASKVERSION701, MASKVERSION705...
                 const bool verifyMode =
                         (getMaskVersion() > 0x1F) && (userRam->deviceControl() & DEVCTRL_MEM_AUTO_RESPONSE);
-                const bool written = processApciMemoryWritePDU(address, apciMemoryData(telegram), count);
                 if (!verifyMode)
                 {
                     return (false);

@@ -513,6 +513,28 @@ static Telegram apciMemoryWriteVerifyModeInactiveFailedTelegrams[] =
     {END, 0, 0, 0, nullptr, {0}}
 };
 
+// A_Memory_Write to Device Control (BCU 2 user RAM 0x0062, userRamBCU1.h) switches the Verify Mode itself,
+// the response follows the value after the write
+static Telegram apciMemoryWriteVerifyModeEnableTelegrams[] =
+{
+    {TEL_RX,  7, 0, 0, nullptr, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    // write DEVCTRL_MEM_AUTO_RESPONSE: Verify Mode on, response with the written data
+    {TEL_RX, 11, 0, 0, nullptr, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x64, 0x42, 0x81, 0x00, 0x62, 0x04}},
+    {TEL_TX,  7, 1, 0, nullptr, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    {TEL_TX, 11, 0, 0, nullptr, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x64, 0x42, 0x41, 0x00, 0x62, 0x04}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
+static Telegram apciMemoryWriteVerifyModeDisableTelegrams[] =
+{
+    {TEL_RX,  7, 0, 0, nullptr, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x60, 0x80}},
+    // write 0: Verify Mode off, no response
+    {TEL_RX, 11, 0, 0, nullptr, {0xB0, 0xA0, 0x01, 0xA0, 0x00, 0x64, 0x42, 0x81, 0x00, 0x62, 0x00}},
+    {TEL_TX,  7, 1, 0, nullptr, {0xB0, 0xA0, 0x00, 0xA0, 0x01, 0x60, 0xC2}},
+    {CHECK_TX_BUFFER, 0, 0, 0, nullptr, {}},
+    {END, 0, 0, 0, nullptr, {0}}
+};
+
 static void executeMemoryTest(const BcuType bcuType, const char* name, TestCaseSetup* setup, Telegram* telegrams)
 {
     Test_Case testCase = {name, MANUFACTURER, DEVICE, VERSION, 0, nullptr, setup, nullptr, nullptr, nullptr, telegrams};
@@ -646,5 +668,19 @@ TEST_CASE("APCI memory services check number", "[protocol][APCI]")
     }
     executeMemoryTest(bcuTypeToTest, "testCaseMemoryWriteVerifyModeInactiveFailed", tc_setup,
                       apciMemoryWriteVerifyModeInactiveFailedTelegrams);
+}
+
+TEST_CASE("APCI memory write switches the Verify Mode", "[protocol][APCI]")
+{
+    SECTION("Verify Mode on")
+    {
+        executeMemoryTest(BCU_2, "testCaseMemoryWriteVerifyModeEnable", tc_setup,
+                          apciMemoryWriteVerifyModeEnableTelegrams);
+    }
+    SECTION("Verify Mode off")
+    {
+        executeMemoryTest(BCU_2, "testCaseMemoryWriteVerifyModeDisable", setupVerifyMode,
+                          apciMemoryWriteVerifyModeDisableTelegrams);
+    }
 }
 
