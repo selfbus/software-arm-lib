@@ -475,20 +475,20 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
                 ///\todo dirty workaround, should be done in subclasses BCU1, MASKVERSION701, MASKVERSION705...
                 const bool verifyMode =
                         (getMaskVersion() > 0x1F) && (userRam->deviceControl() & DEVCTRL_MEM_AUTO_RESPONSE);
-                if (processApciMemoryWritePDU(address, apciMemoryData(telegram), count))
+                const bool written = processApciMemoryWritePDU(address, apciMemoryData(telegram), count);
+                if (!verifyMode)
                 {
-                    if (verifyMode)
-                    {
-                        // respond with the written data
-                        apciCmd = APCI_MEMORY_READ_PDU;
-                    }
+                    return (false);
                 }
-                else if (verifyMode)
+
+                if (!written)
                 {
                     // failed write, respond with number 0
                     count = 0;
-                    apciCmd = APCI_MEMORY_READ_PDU;
                 }
+
+                // Verify Mode: respond with the written data
+                apciCmd = APCI_MEMORY_READ_PDU;
             }
 
             if (apciCmd == APCI_MEMORY_READ_PDU)
