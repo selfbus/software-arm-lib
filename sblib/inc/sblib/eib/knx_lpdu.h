@@ -36,6 +36,11 @@ constexpr uint16_t PHY_ADDR_DEFAULT = 0xffff;
 constexpr uint16_t PHY_ADDR_BROADCAST = 0;
 
 /**
+ * Length of the checksum at the end of a frame (check octet, see KNX spec 2.1 3/2/2)
+ */
+constexpr uint8_t LpduChecksumLength = 1;
+
+/**
  *  KNX Priority
  */
 enum KNXPriority : uint8_t

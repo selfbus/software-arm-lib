@@ -11,9 +11,36 @@
 #define SBLIB_KNX_APCI_H_
 
 #include <sblib/types.h>
+#include "sblib/bits.h"
 
 #define APCI_HIGH_BYTE       (6)
 #define APCI_LOW_BYTE        (7)
+
+/**
+ * Maximum APDU length of a standard frame, the length field of the NPDU has 4 bits
+ * @details <br>see KNX spec 2.1 3/5/1 4.3.7 (Max APDU length 15..254)</b>
+ */
+constexpr uint8_t ApduMaxLengthStandardFrame = 15;
+
+/**
+ * A_Memory_Read-PDU, A_Memory_Response-PDU and A_Memory_Write-PDU: octets, masks and limits
+ * @details <br>see KNX spec 2.1 3/3/7 3.5.3 and 3.5.4</b>
+ */
+constexpr uint8_t ApciMemoryNumber_Pos = 0;                            //!< Position of the number in @ref APCI_LOW_BYTE
+constexpr uint8_t ApciMemoryNumber_Msk = 0x3f << ApciMemoryNumber_Pos; //!< Bitmask of the 6 bit number
+constexpr uint8_t ApciMemoryAddressHighByte = APCI_LOW_BYTE + 1;            //!< Octet of the address high byte
+constexpr uint8_t ApciMemoryAddressLowByte = ApciMemoryAddressHighByte + 1; //!< Octet of the address low byte
+constexpr uint8_t ApciMemoryDataOffset = ApciMemoryAddressLowByte + 1;      //!< Octet of the first data byte
+
+/**
+ * APDU octets in front of the data: number and address
+ */
+constexpr uint8_t ApciMemoryHeaderLength = ApciMemoryDataOffset - APCI_LOW_BYTE;
+
+/**
+ * Largest number that fits into a standard frame
+ */
+constexpr uint8_t ApciMemoryMaxNumber = ApduMaxLengthStandardFrame - ApciMemoryHeaderLength;
 
 /**
  * Application Layer commands (APCI)
@@ -144,6 +171,59 @@ enum class RestartType : uint8_t
 
 ApciCommand apciCommand(unsigned char* telegram);
 void setApciCommand(unsigned char* telegram, ApciCommand newApciCommand, uint8_t additionalData);
+
+/**
+ * @brief Get the number of an A_Memory_Read-PDU, A_Memory_Response-PDU or A_Memory_Write-PDU
+ * @param telegram Pointer to the telegram buffer
+ * @return The 6 bit number of data bytes
+ */
+ALWAYS_INLINE uint8_t apciMemoryNumber(const uint8_t* telegram)
+{
+    return ((telegram[APCI_LOW_BYTE] & ApciMemoryNumber_Msk) >> ApciMemoryNumber_Pos);
+}
+
+/**
+ * @brief Set the number of an A_Memory_Read-PDU, A_Memory_Response-PDU or A_Memory_Write-PDU,
+ *        the APCI bits in the same octet are kept
+ * @param telegram  Pointer to the telegram buffer
+ * @param newNumber The number of data bytes, only the lower 6 bits are used
+ */
+ALWAYS_INLINE void setApciMemoryNumber(uint8_t* telegram, const uint8_t newNumber)
+{
+    telegram[APCI_LOW_BYTE] &= static_cast<uint8_t>(~ApciMemoryNumber_Msk);
+    telegram[APCI_LOW_BYTE] |= static_cast<uint8_t>((newNumber << ApciMemoryNumber_Pos) & ApciMemoryNumber_Msk);
+}
+
+/**
+ * @brief Get the address of an A_Memory_Read-PDU, A_Memory_Response-PDU or A_Memory_Write-PDU
+ * @param telegram Pointer to the telegram buffer
+ * @return The memory address
+ */
+ALWAYS_INLINE uint16_t apciMemoryAddress(const uint8_t* telegram)
+{
+    return (makeWord(telegram[ApciMemoryAddressHighByte], telegram[ApciMemoryAddressLowByte]));
+}
+
+/**
+ * @brief Set the address of an A_Memory_Read-PDU, A_Memory_Response-PDU or A_Memory_Write-PDU
+ * @param telegram   Pointer to the telegram buffer
+ * @param newAddress The memory address
+ */
+ALWAYS_INLINE void setApciMemoryAddress(uint8_t* telegram, const uint16_t newAddress)
+{
+    telegram[ApciMemoryAddressHighByte] = highByte(newAddress);
+    telegram[ApciMemoryAddressLowByte] = lowByte(newAddress);
+}
+
+/**
+ * @brief Get the data of an A_Memory_Response-PDU or A_Memory_Write-PDU
+ * @param telegram Pointer to the telegram buffer
+ * @return Pointer to the first data byte
+ */
+ALWAYS_INLINE uint8_t* apciMemoryData(uint8_t* telegram)
+{
+    return (&telegram[ApciMemoryDataOffset]);
+}
 
 
 #endif /* SBLIB_KNX_APCI_H_ */
