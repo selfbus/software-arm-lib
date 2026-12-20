@@ -6,6 +6,19 @@ This project provides a CMake-based build system for the
 ARM Cortex-M0 CMSIS core files targeting the NXP LPC1115 microcontroller.
 It uses ARM CMSIS 3.20 core files together with NXP's LPC11xx device-specific headers.
 
+## Contents and origin
+
+UM10398 is the NXP user manual "LPC111x/LPC11Cxx User manual" (Rev. 12.4, 22 December 2016).
+
+| File | Origin | License | Source |
+|---|---|---|---|
+| `inc/core_cm0.h` | ARM CMSIS | BSD-3-Clause style | ARM CMSIS 3.20 |
+| `inc/core_cmFunc.h` | ARM CMSIS | BSD-3-Clause style | ARM CMSIS 3.20 |
+| `inc/core_cmInstr.h` | ARM CMSIS | BSD-3-Clause style | ARM CMSIS 3.20 |
+| `inc/LPC11xx.h` | NXP | NXP (see the file header) | NXP |
+| `inc/system_LPC11xx.h` | own text | GPL-3 | UM10398, chapter 3 (SYSCON) |
+| `src/system_LPC11xx.c` | own text | GPL-3 | UM10398, ch. 3; register sequence of `SystemInit()` from CMSIS V1.00 |
+
 ## Supported Architectures
 
 The build supports multiple target architectures via the `CMSIS_ARCHITECTURE` cache variable:
@@ -47,6 +60,11 @@ cmake --build --preset debug-arm
 ## License
 
 See [CMSIS END USER LICENSE AGREEMENT](docs/CMSIS%20END%20USER%20LICENCE%20AGREEMENT.pdf) for the ARM CMSIS license terms.
+
+The system initialization is own text under the GNU General Public License version 3, written from UM10398:
+
+- [inc/system_LPC11xx.h](inc/system_LPC11xx.h)
+- [src/system_LPC11xx.c](src/system_LPC11xx.c)
 
 ## Inspired and adapted from
 mariosk8s´s https://github.com/mariosk8s/CMSIS_CORE_LPC11xx
