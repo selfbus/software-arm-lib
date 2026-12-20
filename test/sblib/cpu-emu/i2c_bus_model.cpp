@@ -74,6 +74,14 @@ void I2cBusModel::resetRegisters()
     _LPC_IOCON.PIO0_5 = 0;
 }
 
+void I2cBusModel::initMaster(const I2cMasterSpeed speed)
+{
+    resetRegisters();
+    _LPC_GPIO0.DATA = PIN_SCL_Msk | PIN_SDA_Msk;
+    _LPC_GPIO0.DIR = 0;
+    i2cMaster.init(speed);
+}
+
 I2cBusModel::I2cBusModel(std::vector<I2cModelStep> steps)
     : scenario(std::move(steps)),
       nextStep(0),

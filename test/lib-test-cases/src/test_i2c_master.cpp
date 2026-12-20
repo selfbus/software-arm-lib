@@ -33,21 +33,13 @@ namespace
 {
     namespace cases = i2c_master_cases;
     using namespace i2c_emu_registers;
-
-    void initMaster(const I2cMasterSpeed speed = I2cMasterSpeed::Standard100kHz)
-    {
-        I2cBusModel::resetRegisters();
-        LPC_GPIO0->DATA = PIN_SCL_Msk | PIN_SDA_Msk; // both lines high (pull-ups)
-        LPC_GPIO0->DIR = 0;
-        i2cMaster.init(speed);
-    }
 } // namespace
 
 TEST_CASE("I2C master init: pins, clock and controller", "[i2c][i2c_master]")
 {
     SECTION("100 kHz")
     {
-        initMaster(I2cMasterSpeed::Standard100kHz);
+        I2cBusModel::initMaster(I2cMasterSpeed::Standard100kHz);
         REQUIRE((LPC_IOCON->PIO0_4 & (IOCON_FUNC_Msk | IOCON_I2C_MODE_Msk)) ==
                 (IOCON_FUNC_I2C | IOCON_I2C_MODE_STANDARD_FAST));
         REQUIRE((LPC_IOCON->PIO0_5 & (IOCON_FUNC_Msk | IOCON_I2C_MODE_Msk)) ==
@@ -63,7 +55,7 @@ TEST_CASE("I2C master init: pins, clock and controller", "[i2c][i2c_master]")
 
     SECTION("400 kHz")
     {
-        initMaster(I2cMasterSpeed::Fast400kHz);
+        I2cBusModel::initMaster(I2cMasterSpeed::Fast400kHz);
         // 48 MHz / 400 kHz = 120, LOW period longer than HIGH period
         REQUIRE(LPC_I2C->SCLH == 40);
         REQUIRE(LPC_I2C->SCLL == 80);
@@ -85,7 +77,7 @@ TEST_CASE("I2C master status code outside Table 236 and 237", "[i2c][i2c_master]
 {
     // 0x68 is a slave receiver state (Table 240), no master state; i2c_master.h: BusError for an unexpected state
     constexpr uint8_t STATUS_SLAVE_ADDRESSED_AFTER_ARBITRATION = 0x68;
-    initMaster();
+    I2cBusModel::initMaster();
     I2cBusModel model({{STATUS_START_SENT, 0}, {STATUS_SLAVE_ADDRESSED_AFTER_ARBITRATION, 0}});
     model.start();
     REQUIRE(i2cMaster.write(cases::SLAVE_ADDRESS, cases::TX_BYTES, 1) == I2cMasterResult::BusError);
@@ -95,7 +87,7 @@ TEST_CASE("I2C master time limit of 1 ms", "[i2c][i2c_master]")
 {
     // i2c_master.h: InvalidParameter for a time limit below 2 ms. The shared cases take the limit from MIN_TIMEOUT_MS,
     // this case the value of the header. The time runs, so a call taken as valid ends with Timeout.
-    initMaster();
+    I2cBusModel::initMaster();
     SystemTimeSimulator time(1);
     time.start();
     REQUIRE(i2cMaster.write(cases::SLAVE_ADDRESS, cases::TX_BYTES, 1, 1) == I2cMasterResult::InvalidParameter);
@@ -419,7 +411,7 @@ namespace
     {
         I2cMaster fresh;
         I2cMaster* master = &fresh;
-        initMaster();
+        I2cBusModel::initMaster();
         if (c.initialized)
         {
             master = &i2cMaster;
@@ -471,7 +463,7 @@ TEST_CASE("I2C master shared cases on the LPC111x model", "[i2c][i2c_master][i2c
 TEST_CASE("I2C master forced access without a START", "[i2c][i2c_master]")
 {
     // 15.10.6.3: the bus stays busy after the forced access as well; i2c_master.h: Timeout, controller reset to idle
-    initMaster();
+    I2cBusModel::initMaster();
     I2cBusModel model({{I2C_MODEL_BUS_BUSY, 0}, {I2C_MODEL_STALL, 0}});
     model.start();
     const auto time = runTime([]() { return true; });
@@ -485,7 +477,7 @@ TEST_CASE("I2C master bus recovery: pins and controller", "[i2c][i2c_master]")
 {
     // Result, pulses, STOP and the pins of each way out: shared cases "recovery: ..." (test/common/i2c_master_cases.h).
     // Here the controller while the pins are GPIOs and a slave that holds SDA again after the STOP.
-    initMaster();
+    I2cBusModel::initMaster();
 
     SECTION("SDA free: controller off while the pins are GPIOs, no START, pins back to I2C")
     {

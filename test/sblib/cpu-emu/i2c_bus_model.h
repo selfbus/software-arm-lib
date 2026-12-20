@@ -29,6 +29,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "sblib/i2c_master.h"
 #include "i2c_emu_registers.h"
 #include "wait_hook.h"
 
@@ -72,6 +73,10 @@ public:
 
     /// Reset the register block _LPC_I2C and the I2C bits of the emulated SYSCON and IOCON.
     static void resetRegisters();
+
+    /// Set up the I2C master for a test: resetRegisters(), both lines high (pull-ups) with the pins as inputs, then
+    /// init() of the I2C master with the given bit rate.
+    static void initMaster(I2cMasterSpeed speed = I2cMasterSpeed::Standard100kHz);
 
     explicit I2cBusModel(std::vector<I2cModelStep> steps);
     ~I2cBusModel();
