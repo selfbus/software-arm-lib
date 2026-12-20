@@ -23,7 +23,7 @@
  * <http://www.gnu.org/licenses/>.
  *
  * Adapted to Selfbus Library by Oliver Stefan (2019)
- * Adapted to lpcopen I2C functions by Oliver Stefan (2021)
+ * Adapted to I2C functions by Oliver Stefan (2021), now through sblib/i2c_master.h
  */
 
 

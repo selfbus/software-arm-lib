@@ -19,7 +19,7 @@
  BSD license, all text above must be included in any redistribution
 
  Adapted to Selfbus Library by Oliver Stefan (2018)
- Adapted to lpcopen I2C functions by Oliver Stefan (2021)
+ Adapted to I2C functions by Oliver Stefan (2021), now through sblib/i2c_master.h
  ****************************************************/
 
 #include <sblib/i2c/CCS811.h>
