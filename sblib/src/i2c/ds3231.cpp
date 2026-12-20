@@ -704,9 +704,9 @@ float Ds3231::GetTemperature()
 {
     float fRet = -999.f;
     uint8_t data[2];
-    data[0] = MSB_TEMP;
+    data[0] = MSB_TEMP; // read 11h (integer part) and 12h (bits 7:6: quarter degrees)
     if (i2cMaster.writeWithRetry(DS3231_I2C_ADRS, data, 1, I2C_TIMEOUT_MS) == I2cMasterResult::Ok &&
-        i2cMaster.readWithRetry(DS3231_I2C_ADRS, data, 4, I2C_TIMEOUT_MS) == I2cMasterResult::Ok)
+        i2cMaster.readWithRetry(DS3231_I2C_ADRS, data, 2, I2C_TIMEOUT_MS) == I2cMasterResult::Ok)
     {
         //iRet= int(data[0] << 8); iRet |= int(data[1]);  //HEX
         //iRet= int(data[0]+data[1]/256.0);               //approx.
