@@ -112,3 +112,25 @@ TEST_CASE("I2C DS3231 GetTemperature reads the two temperature registers", "[i2c
     REQUIRE(outcome.bus == std::vector<std::string>{"S", "08:ADDR D0", "18:TX 11", "28:P", "S", "08:ADDR D1", "40:ACK",
                                                     "50:NACK", "58:P"});
 }
+
+TEST_CASE("I2C DS3231 GetTemperature converts negative temperatures", "[i2c][ds3231]")
+{
+    struct Case
+    {
+        uint8_t msb;
+        uint8_t lsb;
+        float expected;
+    };
+
+    // The 10 bit value is in two's complement (DS3231 data sheet, Temperature Registers): 0xE7 0x00 = -25 degree
+    // celsius, 0xFF 0xC0 = -1 + 0.75 = -0.25 degree celsius
+    const Case testCase = GENERATE(Case{0xE7, 0x00, -25.f}, Case{0xFF, 0xC0, -0.25f}, Case{0x80, 0x00, -128.f});
+    CAPTURE(testCase.msb, testCase.lsb);
+    const std::vector<I2cModelStep> steps = readSteps({testCase.msb, testCase.lsb});
+    Ds3231 rtc;
+    float temperature = 0.f;
+
+    run(steps, [&] { temperature = rtc.GetTemperature(); });
+
+    REQUIRE(temperature == testCase.expected);
+}

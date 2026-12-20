@@ -710,7 +710,8 @@ float Ds3231::GetTemperature()
     {
         //iRet= int(data[0] << 8); iRet |= int(data[1]);  //HEX
         //iRet= int(data[0]+data[1]/256.0);               //approx.
-        fRet = static_cast<float>(data[0]) +
+        // 11h is the integer part in two's complement (DS3231 data sheet, Temperature Registers)
+        fRet = static_cast<float>(static_cast<int8_t>(data[0])) +
                0.25f * static_cast<float>(data[1] >> 6);
     }
     return fRet;
