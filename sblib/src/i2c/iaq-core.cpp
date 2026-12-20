@@ -13,7 +13,6 @@
  * Daher sind alle IAQ-CORE Funktionen vorerst deaktiviert
  *
 
-#include <sblib/i2c.h>
 #include <sblib/i2c/iaq-core.h>
 
 
