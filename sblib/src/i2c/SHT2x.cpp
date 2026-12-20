@@ -27,9 +27,20 @@
  */
 
 #include <sblib/i2c/SHT2x.h>
-#include <sblib/i2c.h>
+#include "sblib/i2c_master.h"
 #include <sblib/timer.h>
 #include <cmath>
+
+namespace
+{
+    // Time limits of the I2C accesses, SHT21 data sheet (version 4, May 2014).
+    // Measurement in hold master mode (0xE3, 0xE5): the sensor keeps SCL low until the measurement is done (section
+    // 5.4). Table 7 gives at most 85 ms for T with 14 bit and 29 ms for RH with 12 bit, the default resolution of the
+    // user register (Table 8). 100 ms cover the longest measurement and the transfer.
+    constexpr uint32_t MEASUREMENT_TIMEOUT_MS = 100;
+    // Other accesses (user register): no clock stretching
+    constexpr uint32_t I2C_TIMEOUT_MS = I2cMaster::DEFAULT_TIMEOUT_MS;
+} // namespace
 
 // Specify the constants for water vapor and barometric pressure.
 #define WATER_VAPOR 17.62f
@@ -52,13 +63,14 @@ typedef enum
 
 void SHT2xClass::Init()
 {
-    i2c_lpcopen_init();
+    i2cMaster.initIfNeeded();
 
     uint8_t result;
-    if (Chip_I2C_MasterCmdRead(I2C0, eSHT2xAddress, eReadUserReg, &result, 1) == 1)
+    const uint8_t command = eReadUserReg;
+    if (i2cMaster.writeReadWithRetry(eSHT2xAddress, &command, 1, &result, 1, I2C_TIMEOUT_MS) == I2cMasterResult::Ok)
     {
         const uint8_t data[] = {(uint8_t)eWriteUserReg, (uint8_t)(result & 0x7E)};
-        Chip_I2C_MasterSend(I2C0, eSHT2xAddress, data, sizeof(data));
+        i2cMaster.writeWithRetry(eSHT2xAddress, data, sizeof(data), I2C_TIMEOUT_MS);
         initialized = true;
     }
 }
@@ -119,11 +131,11 @@ uint16_t SHT2xClass::readSensor(const uint8_t command)
     {
         uint8_t result[3];
         // loop to receive measurement result within the timeout period
-        while (Chip_I2C_MasterCmdRead(I2C0, eSHT2xAddress, command, result, 3) < 3)
+        while (i2cMaster.writeReadWithRetry(eSHT2xAddress, &command, 1, result, 3, MEASUREMENT_TIMEOUT_MS) !=
+               I2cMasterResult::Ok)
         {
             if ((millis() - timeout) > 0)
             {
-                i2c_lpcopen_init();
                 return 0;
             }
         }
