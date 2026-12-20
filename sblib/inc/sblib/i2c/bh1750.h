@@ -18,7 +18,6 @@
 #define SBLIB_I2C_BH1750_H_
 
 #include <sblib/core.h>
-#include <sblib/i2c.h>
 
 // FIXME: Logging should really be somewhere else higher up
 #ifdef LOGGING

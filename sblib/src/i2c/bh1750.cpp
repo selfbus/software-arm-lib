@@ -14,6 +14,15 @@
 */
 
 #include <sblib/i2c/bh1750.h>
+#include "sblib/i2c_master.h"
+
+namespace
+{
+    // Time limit of each I2C access. The driver uses no clock stretching, it waits for the measurement in software
+    // (delay() and measurementReady()). The BH1750 data sheet is not at hand: the default of the I2C master is an
+    // assumption.
+    constexpr uint32_t I2C_TIMEOUT_MS = I2cMaster::DEFAULT_TIMEOUT_MS;
+} // namespace
 
 /**
  * Constructor
@@ -23,7 +32,7 @@
  */
 BH1750::BH1750(const uint8_t addr)
 {
-    i2c_lpcopen_init();
+    i2cMaster.initIfNeeded();
     BH1750_I2CADDR = addr;
 }
 
@@ -35,7 +44,7 @@ BH1750::BH1750(const uint8_t addr)
 bool BH1750::begin(const Mode mode, const uint8_t addr)
 {
     LOG("begin");
-    i2c_lpcopen_init();
+    i2cMaster.initIfNeeded();
     if (addr)
     {
         BH1750_I2CADDR = addr;
@@ -46,22 +55,24 @@ bool BH1750::begin(const Mode mode, const uint8_t addr)
 }
 
 #ifdef BH1750_DEBUG
-static void _logAck(byte ack) {
+static void _logAck(I2cMasterResult ack)
+{
   switch (ack) {
-    case I2C_STATUS_DONE:
+    case I2cMasterResult::Ok:
       LOG("[BH1750] SUCCESS: All good");
       break;
-    case I2C_STATUS_NAK:
+    case I2cMasterResult::AddressNak:
+    case I2cMasterResult::DataNak:
       LOG("[BH1750] ERROR: NAK received during transfer");
       break;
-    case I2C_STATUS_ARBLOST: // not likely
+    case I2cMasterResult::ArbitrationLost: // not likely
       LOG("[BH1750] ERROR: arbitration lost during transfer");
       break;
-    case I2C_STATUS_BUSERR:
+    case I2cMasterResult::BusError:
       LOG("[BH1750] ERROR: Bus error in I2C transfer");
       break;
-    case I2C_STATUS_BUSY:
-      LOG("[BH1750] ERROR: I2C is busy doing transfer");
+    case I2cMasterResult::Timeout:
+      LOG("[BH1750] ERROR: I2C transfer timed out");
       break;
     default:
       LOG("[BH1750] ERROR: other error");
@@ -78,9 +89,9 @@ bool BH1750::configure(Mode mode)
 {
     LOG("configure %d", mode);
 
-    // default transmission result to a value out of normal range
-    uint8_t ack = 5;
-    I2C_XFER_T xfer = {0};
+    // default transmission result to a value other than Ok
+    I2cMasterResult ack = I2cMasterResult::InvalidParameter;
+    const uint8_t command = static_cast<uint8_t>(mode);
 
     // Check measurement mode is valid
     switch (mode)
@@ -93,13 +104,7 @@ bool BH1750::configure(Mode mode)
         case BH1750::ONE_TIME_LOW_RES_MODE:
 
             // Send mode to sensor
-            xfer.slaveAddr = BH1750_I2CADDR;
-            xfer.txBuff = (uint8_t*)&mode;
-            xfer.txSz = 1;
-            while ((ack = Chip_I2C_MasterTransfer(I2C0, &xfer)) == I2C_STATUS_ARBLOST)
-            {
-                // FIXME i wonder whether a timeout condition might be of use here
-            }
+            ack = i2cMaster.writeWithRetry(BH1750_I2CADDR, &command, 1, I2C_TIMEOUT_MS);
             // Wait a few moments to wake up
             delay(10);
             break;
@@ -111,7 +116,7 @@ bool BH1750::configure(Mode mode)
     }
 
     // Check result code
-    if (ack == I2C_STATUS_DONE)
+    if (ack == I2cMasterResult::Ok)
     {
         BH1750_MODE = mode;
         lastReadTimestamp = millis();
@@ -139,7 +144,7 @@ bool BH1750::setMTreg(const uint8_t MTreg)
         LOG("[BH1750] ERROR: MTreg out of range");
         return false;
     }
-    uint8_t ack = 5;
+    I2cMasterResult ack = I2cMasterResult::InvalidParameter;
     // Send MTreg and the current mode to the sensor
     //   High bit: 01000_MT[7,6,5]
     //    Low bit: 011_MT[4,3,2,1,0]
@@ -148,23 +153,17 @@ bool BH1750::setMTreg(const uint8_t MTreg)
         (0b011 << 5) | (MTreg & 0b11111),
         BH1750_MODE
     };
-    I2C_XFER_T xfer = {0};
-    xfer.slaveAddr = BH1750_I2CADDR;
     for (int i = 0; i < 3; i++)
     {
-        xfer.txBuff = (uint8_t*)&buf[i];
-        xfer.txSz = 1;
-        while ((ack = Chip_I2C_MasterTransfer(I2C0, &xfer)) == I2C_STATUS_ARBLOST)
-        {
-            // i wonder whether a timeout condition might be of use here
-        }
+        const uint8_t command = static_cast<uint8_t>(buf[i]);
+        ack = i2cMaster.writeWithRetry(BH1750_I2CADDR, &command, 1, I2C_TIMEOUT_MS);
     }
 
     // Wait a few moments to wake up
     delay(10);
 
     // Check result code
-    if (ack == I2C_STATUS_DONE)
+    if (ack == I2cMasterResult::Ok)
     {
         BH1750_MTreg = MTreg;
         return true;
@@ -242,7 +241,7 @@ float BH1750::readLightLevel()
     // Read two bytes from the sensor, which are low and high parts of the sensor
     // value
     uint8_t buf[] = {0, 0};
-    if (2 == Chip_I2C_MasterRead(I2C0, BH1750_I2CADDR, &buf[0], 2))
+    if (i2cMaster.readWithRetry(BH1750_I2CADDR, &buf[0], 2, I2C_TIMEOUT_MS) == I2cMasterResult::Ok)
     {
         level = (float)(buf[0] << 8 | buf[1]);
     }
