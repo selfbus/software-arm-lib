@@ -9,7 +9,6 @@
 #define SBLIB_ONEWIRE_DS2482_H_
 
 #include <sblib/core.h>
-#include <sblib/i2c.h>
 
 /**
  * Chose between a table based CRC (flash expensive, fast),

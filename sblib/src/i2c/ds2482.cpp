@@ -6,20 +6,29 @@
  */
 
 #include <sblib/i2c/ds2482.h>
+#include "sblib/i2c_master.h"
+
+namespace
+{
+    // Time limit of each I2C access. The driver uses no clock stretching, it polls the busy bit in the status
+    // register between the accesses (waitOnBusy()). The DS2482 data sheet is not at hand: the default of the I2C
+    // master is an assumption.
+    constexpr uint32_t I2C_TIMEOUT_MS = I2cMaster::DEFAULT_TIMEOUT_MS;
+} // namespace
 
 //I2C *i2c_DS2842;
 
 
 // Constructor with no parameters for compatability with OneWire lib
 OneWireDS2482::OneWireDS2482() {
-    i2c_lpcopen_init();
+    i2cMaster.initIfNeeded();
 }
 
 OneWireDS2482::OneWireDS2482(const uint8_t address) {
     // Address is determined by two pins on the DS2482 AD1/AD0
     // Pass 0b00, 0b01, 0b10 or 0b11
     mAddress = 0x18 | address;
-    i2c_lpcopen_init();
+    i2cMaster.initIfNeeded();
 }
 
 uint8_t OneWireDS2482::getAddress() const
@@ -45,13 +54,13 @@ uint8_t OneWireDS2482::end() {
 void OneWireDS2482::writeByte(const uint8_t data) const
 {
     //i2c_DS2842->Write(mAddress, &data, 1); // 1 Byte
-    Chip_I2C_MasterSend(I2C0, mAddress, &data, 1);
+    i2cMaster.writeWithRetry(mAddress, &data, 1, I2C_TIMEOUT_MS);
 }
 
 void OneWireDS2482::writeBytes(const uint8_t *data, uint8_t data_length) const
 {
     //i2c_DS2842->Write(mAddress, data, data_length);
-    Chip_I2C_MasterSend(I2C0, mAddress, data, data_length);
+    i2cMaster.writeWithRetry(mAddress, data, data_length, I2C_TIMEOUT_MS);
 }
 
 // Simply starts and ends an Wire transmission
@@ -95,7 +104,7 @@ uint8_t OneWireDS2482::setReadPointerAndRead(const uint8_t readPointer) const
 
     //begin();
     //i2c_DS2842->WriteRead(mAddress, data_buf, 2, 1, 0);
-    Chip_I2C_MasterWriteRead(I2C0, mAddress, cmd, &data, 2, 1);
+    i2cMaster.writeReadWithRetry(mAddress, cmd, 2, &data, 1, I2C_TIMEOUT_MS);
     //end();
     return data;
 }
