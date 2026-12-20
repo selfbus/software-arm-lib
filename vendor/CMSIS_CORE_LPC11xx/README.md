@@ -15,7 +15,8 @@ UM10398 is the NXP user manual "LPC111x/LPC11Cxx User manual" (Rev. 12.4, 22 Dec
 | `inc/core_cm0.h` | ARM CMSIS | BSD-3-Clause style | ARM CMSIS 3.20 |
 | `inc/core_cmFunc.h` | ARM CMSIS | BSD-3-Clause style | ARM CMSIS 3.20 |
 | `inc/core_cmInstr.h` | ARM CMSIS | BSD-3-Clause style | ARM CMSIS 3.20 |
-| `inc/LPC11xx.h` | NXP | NXP (see the file header) | NXP |
+| `inc/LPC11xx.h` | NXP, without the interrupt numbers | NXP (see the file header) | NXP |
+| `inc/lpc11xx_irqn.h` | own text | GPL-3 | UM10398, chapter 6 (Table 55) and chapter 28 (Table 428) |
 | `inc/system_LPC11xx.h` | own text | GPL-3 | UM10398, chapter 3 (SYSCON) |
 | `src/system_LPC11xx.c` | own text | GPL-3 | UM10398, ch. 3; register sequence of `SystemInit()` from CMSIS V1.00 |
 
@@ -61,8 +62,10 @@ cmake --build --preset debug-arm
 
 See [CMSIS END USER LICENSE AGREEMENT](docs/CMSIS%20END%20USER%20LICENCE%20AGREEMENT.pdf) for the ARM CMSIS license terms.
 
-The system initialization is own text under the GNU General Public License version 3, written from UM10398:
+The interrupt numbers and the system initialization are own text under the GNU General Public License version 3,
+written from UM10398:
 
+- [inc/lpc11xx_irqn.h](inc/lpc11xx_irqn.h)
 - [inc/system_LPC11xx.h](inc/system_LPC11xx.h)
 - [src/system_LPC11xx.c](src/system_LPC11xx.c)
 
