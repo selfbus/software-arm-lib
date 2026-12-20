@@ -14,6 +14,14 @@ namespace
     // register between the accesses (waitOnBusy()). The DS2482 data sheet is not at hand: the default of the I2C
     // master is an assumption.
     constexpr uint32_t I2C_TIMEOUT_MS = I2cMaster::DEFAULT_TIMEOUT_MS;
+    // Value of setReadPointerAndRead() (and so of readStatus(), readData() and readConfig()) if the I2C access failed.
+    // 0xFF is chosen so that no caller reads a failure as a good value: as status it is busy with all flags set (the
+    // loop in waitOnBusy() does not use it), as configuration it never equals a value written (the configuration
+    // register reads back with the upper nibble 0), and as data byte it is what an idle 1-Wire bus reads, so a CRC
+    // over such bytes fails. The error is reported by getError() with DS2482_ERROR_I2C; a caller that has to tell
+    // a failure from a real 0xFF checks it there.
+    constexpr uint8_t I2C_ERROR_VALUE = 0xFF;
+
 } // namespace
 
 //I2C *i2c_DS2842;
@@ -54,13 +62,19 @@ uint8_t OneWireDS2482::end() {
 void OneWireDS2482::writeByte(const uint8_t data) const
 {
     //i2c_DS2842->Write(mAddress, &data, 1); // 1 Byte
-    i2cMaster.writeWithRetry(mAddress, &data, 1, I2C_TIMEOUT_MS);
+    if (i2cMaster.writeWithRetry(mAddress, &data, 1, I2C_TIMEOUT_MS) != I2cMasterResult::Ok)
+    {
+        mError |= DS2482_ERROR_I2C;
+    }
 }
 
 void OneWireDS2482::writeBytes(const uint8_t *data, uint8_t data_length) const
 {
     //i2c_DS2842->Write(mAddress, data, data_length);
-    i2cMaster.writeWithRetry(mAddress, data, data_length, I2C_TIMEOUT_MS);
+    if (i2cMaster.writeWithRetry(mAddress, data, data_length, I2C_TIMEOUT_MS) != I2cMasterResult::Ok)
+    {
+        mError |= DS2482_ERROR_I2C;
+    }
 }
 
 // Simply starts and ends an Wire transmission
@@ -94,18 +108,34 @@ void OneWireDS2482::setReadPointer(const uint8_t readPointer) const
     //end();
 }
 
-uint8_t OneWireDS2482::setReadPointerAndRead(const uint8_t readPointer) const
+// Set the read pointer and read one byte. Returns false and sets DS2482_ERROR_I2C if the access failed; value is
+// not set then.
+bool OneWireDS2482::readRegister(const uint8_t readPointer, uint8_t& value) const
 {
-
     uint8_t cmd[2];
-    uint8_t data;
     cmd[0] = DS2482_COMMAND_SRP;
     cmd[1] = readPointer;
 
     //begin();
     //i2c_DS2842->WriteRead(mAddress, data_buf, 2, 1, 0);
-    i2cMaster.writeReadWithRetry(mAddress, cmd, 2, &data, 1, I2C_TIMEOUT_MS);
+    const I2cMasterResult result = i2cMaster.writeReadWithRetry(mAddress, cmd, 2, &value, 1, I2C_TIMEOUT_MS);
     //end();
+    if (result != I2cMasterResult::Ok)
+    {
+        mError |= DS2482_ERROR_I2C;
+        return false;
+    }
+    return true;
+}
+
+// Returns the register content, after an I2C error I2C_ERROR_VALUE (and getError() has DS2482_ERROR_I2C)
+uint8_t OneWireDS2482::setReadPointerAndRead(const uint8_t readPointer) const
+{
+    uint8_t data;
+    if (!readRegister(readPointer, data))
+    {
+        return I2C_ERROR_VALUE;
+    }
     return data;
 }
 
@@ -158,7 +188,7 @@ uint8_t OneWireDS2482::waitOnBusy() {
 
     // if we have reached this point and we are still busy, there is an error
     if (status & DS2482_STATUS_BUSY)
-        mError = DS2482_ERROR_TIMEOUT;
+        mError |= DS2482_ERROR_TIMEOUT;
 
     // Return the status so we don't need to explicitly do it again
     return status;
@@ -170,7 +200,7 @@ void OneWireDS2482::writeConfig(const uint8_t config) {
 
     // This should return the config bits without the complement
     if (readConfig() != config)
-        mError = DS2482_ERROR_CONFIG;
+        mError |= DS2482_ERROR_CONFIG;
 }
 
 // Generates a 1-Wire reset/presence-detect cycle (Figure 4) at the 1-Wire line. The state
@@ -190,7 +220,7 @@ uint8_t OneWireDS2482::wireReset() {
     const uint8_t status = waitOnBusy();
 
     if (status & DS2482_STATUS_SD) {
-        mError = DS2482_ERROR_SHORT;
+        mError |= DS2482_ERROR_SHORT;
     }
 
     return (status & DS2482_STATUS_PPD) ? true : false;

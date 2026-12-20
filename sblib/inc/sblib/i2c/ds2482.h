@@ -49,6 +49,7 @@
 #define DS2482_ERROR_TIMEOUT        (1<<0)
 #define DS2482_ERROR_SHORT          (1<<1)
 #define DS2482_ERROR_CONFIG         (1<<2)
+#define DS2482_ERROR_I2C            (1<<3)  // An I2C access failed, see I2cMasterResult
 
 class OneWireDS2482
 {
@@ -101,10 +102,11 @@ private:
     //uint8_t end();
     void writeByte(uint8_t) const;
     void writeBytes(const uint8_t* data, uint8_t data_length) const;
+    bool readRegister(uint8_t readPointer, uint8_t& value) const;
 
     bool activePullUpEnabled = false;
     uint8_t mAddress = 0x18; //!< Address is determined by two pins on the DS2482 AD1/AD0
-    uint8_t mError = 0;
+    mutable uint8_t mError = 0; //!< DS2482_ERROR_* bits, also set by the const read and write functions
 
     uint8_t searchAddress[8]{};
     uint8_t searchLastDiscrepancy = 0;
