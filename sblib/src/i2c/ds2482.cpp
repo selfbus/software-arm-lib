@@ -20,8 +20,14 @@ namespace
     // register reads back with the upper nibble 0), and as data byte it is what an idle 1-Wire bus reads, so a CRC
     // over such bytes fails. The error is reported by getError() with DS2482_ERROR_I2C; a caller that has to tell
     // a failure from a real 0xFF checks it there.
+    // Read-modify-write: after a failed readConfig() the functions set/clear...Pullup() write a byte whose upper
+    // nibble is not the complement of the lower one. What the DS2482 does with such a byte is not known, the data
+    // sheet is not at hand.
     constexpr uint8_t I2C_ERROR_VALUE = 0xFF;
-
+    // Value of waitOnBusy() if the I2C access failed: no flag set. The callers read presence (PPD), short (SD) and
+    // the bit read (SBR) from it, so a failure is never taken as a presence pulse or a 1 bit, and wireSearch() ends
+    // at its wireReset(). The 0xFF of the read functions would show PPD, SD and SBR as set.
+    constexpr uint8_t I2C_ERROR_STATUS = 0x00;
 } // namespace
 
 //I2C *i2c_DS2842;
@@ -175,12 +181,20 @@ void OneWireDS2482::clearActivePullup() {
     writeConfig(readConfig() & ~DS2482_CONFIG_APU);
 }
 
-// Churn until the busy bit in the status register is clear
+// Churn until the busy bit in the status register is clear.
+// The first failed I2C access ends the loop at once: it returns I2C_ERROR_STATUS and getError() has DS2482_ERROR_I2C.
+// A failed access takes at most 3 * (I2C_TIMEOUT_MS + 1) = 33 ms (access, bus recovery, access, see
+// I2cMaster::writeReadWithRetry()). The recovery takes up to I2C_TIMEOUT_MS + 1 if a slave holds SCL, otherwise less
+// than 1 ms. So the loop ends at the latest 33 ms after the failed access started, instead
+// of repeating it up to 1000 times (about 30 s). If the device only stays busy, the loop is unchanged: 1000 reads.
 uint8_t OneWireDS2482::waitOnBusy() {
     uint8_t status = DS2482_ERROR_TIMEOUT;
 
     for (int i = 1000; i > 0; i--) {
-        status = readStatus();
+        if (!readRegister(DS2482_POINTER_STATUS, status))
+        {
+            return I2C_ERROR_STATUS;
+        }
         if (!(status & DS2482_STATUS_BUSY))
             break;
         delayMicroseconds(20);
