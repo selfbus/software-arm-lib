@@ -6,15 +6,22 @@
 #ifndef SB_LIB_SYSTEM_TIME_SIMULATOR_H_
 #define SB_LIB_SYSTEM_TIME_SIMULATOR_H_
 
-#include <atomic>
-#include <thread>
+#include <cstdint>
+#include <memory>
+#include "wait_hook.h"
 
 /**
- *  Simulates systemTime incrementing in a background thread for unit tests.
+ *  Simulates systemTime incrementing for unit tests: while started, every wait of the code under test (elapsed(),
+ *  delay() through __WFI()) advances systemTime by the increment, in the waiting thread (see wait_hook.h). A time
+ *  limit of n milliseconds so ends after about n waits, independent of the real time and of the load of the computer.
+ *
+ *  The test program has to be linked with --wrap=_Z7elapsedj (test/lib-test-cases/CMakeLists.txt), otherwise the
+ *  time advances only in delay(). Every elapsed() is a wait, also one that only measures a time: measure durations in
+ *  a test with millis() - start.
  *
  *  Usage:
  *  @code
- *      SystemTimeSimulator sim(1);  // increment every 1 nanosecond (real time)
+ *      SystemTimeSimulator sim;  // one millisecond per wait
  *      sim.start();
  *      // ... code under test that uses millis() / delay() ...
  *      sim.stop();
@@ -28,17 +35,19 @@ public:
     /**
      * Constructor for SystemTimeSimulator.
      *
-     * @param intervalNanoSeconds  Real-time interval in nanoseconds between each systemTime increment.
-     * @param initIncrement        How much to add to systemTime on each tick (default 1).
+     * @param initIncrement How much to add to systemTime in each wait (default 1).
      */
-    explicit SystemTimeSimulator(uint32_t intervalNanoSeconds = 1, uint32_t initIncrement = 1);
+    explicit SystemTimeSimulator(uint32_t initIncrement = 1);
 
     ~SystemTimeSimulator();
 
-    /// Start the background ticker thread.
+    SystemTimeSimulator(const SystemTimeSimulator&) = delete;
+    SystemTimeSimulator& operator=(const SystemTimeSimulator&) = delete;
+
+    /// Start advancing the time in the waits.
     void start();
 
-    /// Stop the background ticker thread.
+    /// Stop advancing the time.
     void stop();
 
     /// Check whether the simulator is running.
@@ -47,15 +56,9 @@ public:
     /// Change the increment value while running.
     void setIncrement(uint32_t newIncrement);
 
-    /// Change the interval while running (takes effect on next tick).
-    void setInterval(uint32_t nanoSeconds);
-
 private:
-    uint32_t intervalNano;
     uint32_t increment;
-    std::atomic<bool> thRunning;
-    std::thread workerThread;
+    std::unique_ptr<WaitHook> hook;
 };
 
 #endif /* SB_LIB_SYSTEM_TIME_SIMULATOR_H_ */
-

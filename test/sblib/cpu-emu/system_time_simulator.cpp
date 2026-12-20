@@ -6,12 +6,9 @@
 
 #include "system_time_simulator.h"
 #include <sblib/timer.h>
-#include <chrono>
 
-SystemTimeSimulator::SystemTimeSimulator(const uint32_t intervalNanoSeconds, const uint32_t initIncrement)
-        : intervalNano(intervalNanoSeconds),
-          increment(initIncrement),
-          thRunning(false)
+SystemTimeSimulator::SystemTimeSimulator(const uint32_t initIncrement)
+        : increment(initIncrement)
 {
 }
 
@@ -22,45 +19,30 @@ SystemTimeSimulator::~SystemTimeSimulator()
 
 void SystemTimeSimulator::start()
 {
-    if (thRunning.load())
+    if (hook)
     {
         return;
     }
 
-    thRunning.store(true);
-    workerThread = std::thread([this]()
-    {
-        while (thRunning.load())
-        {
-            std::this_thread::sleep_for(std::chrono::nanoseconds(intervalNano));
-            if (thRunning.load())
+    hook = std::make_unique<WaitHook>(
+            [this](bool)
             {
                 setMillis(millis() + increment);
-            }
-        }
-    });
+                return false;
+            });
 }
 
 void SystemTimeSimulator::stop()
 {
-    thRunning.store(false);
-    if (workerThread.joinable())
-    {
-        workerThread.join();
-    }
+    hook.reset();
 }
 
 bool SystemTimeSimulator::isRunning() const
 {
-    return thRunning.load();
+    return hook != nullptr;
 }
 
 void SystemTimeSimulator::setIncrement(const uint32_t newIncrement)
 {
     increment = newIncrement;
-}
-
-void SystemTimeSimulator::setInterval(const uint32_t nanoSeconds)
-{
-    intervalNano = nanoSeconds;
 }

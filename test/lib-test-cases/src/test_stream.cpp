@@ -88,8 +88,8 @@ public:
 TEST_CASE("Stream::", "[stream]")
 {
     // system time simulator for timedPeek and other functions,
-    // which are using functions of timer.h
-    SystemTimeSimulator sim(1);
+    // which are using functions of timer.h: one millisecond per wait
+    SystemTimeSimulator sim;
     sim.start();
     MockStream mock;
 
