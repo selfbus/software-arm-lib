@@ -22,6 +22,15 @@ namespace
     // sensor does not acknowledge while it measures; the driver waits the processing time with delay() before it
     // reads. The driver uses no clock stretching.
     constexpr uint32_t I2C_TIMEOUT_MS = 10;
+
+    // Compensation parameters, SGP40 data sheet (version 1.2, February 2022), Table 10: 0 %RH and -45 degree celsius
+    // are 0x0000, 100 %RH and 130 degree celsius are 0xFFFF
+    constexpr float HUMIDITY_MAX_RH = 100.f;
+    constexpr float TEMPERATURE_MIN_C = -45.f;
+    constexpr float TEMPERATURE_MAX_C = 130.f;
+    constexpr float TEMPERATURE_RANGE_C = TEMPERATURE_MAX_C - TEMPERATURE_MIN_C;
+    constexpr float TICKS_MAX = 65535.f;
+    constexpr float ROUND_TO_NEAREST = 0.5f; //!< added before the conversion to an integer, which truncates
 } // namespace
 
 typedef enum
@@ -168,13 +177,15 @@ SGP4xResult SGP4xClass::measureRawSignal(const float relativeHumidity, const flo
 
     if (useCompensation)
     {
-        const uint16_t relativeHumidityTicks = relativeHumidity * 65535 / 100;
-        const uint16_t temperatureTicks = (temperature + 45.f) * 65535 / 175;
+        // The ticks are rounded to the nearest integer (+ 0.5f before the conversion, which truncates)
+        const uint16_t relativeHumidityTicks = relativeHumidity * TICKS_MAX / HUMIDITY_MAX_RH + ROUND_TO_NEAREST;
+        const uint16_t temperatureTicks =
+                (temperature - TEMPERATURE_MIN_C) * TICKS_MAX / TEMPERATURE_RANGE_C + ROUND_TO_NEAREST;
         // set provided relative humidity and temperature in command parameters
         // 2 bytes of data with most significant bit first!
         // 1 byte crc8 checksum
-        // e.g. 50% relative humidity => bytes 0x80 0x00 0xA2
-        //      25 degree celsius     => bytes 0x66 0x66 0x93
+        // e.g. 50% relative humidity => 32767.5 ticks, rounded 0x8000 => bytes 0x80 0x00 0xA2
+        //      25 degree celsius     => 26214 ticks, 0x6666           => bytes 0x66 0x66 0x93
         cmdBuffer[2] = highByte(relativeHumidityTicks);
         cmdBuffer[3] = lowByte(relativeHumidityTicks);
         cmdBuffer[4] = crc8(&cmdBuffer[2], 2);

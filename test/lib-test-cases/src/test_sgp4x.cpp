@@ -85,3 +85,29 @@ TEST_CASE("I2C SGP4x measureRawSignal without compensation sends the default par
     // 50 %RH and 25 degree celsius: 0x8000 with CRC 0xA2, 0x6666 with CRC 0x93
     REQUIRE(measure(0.f, 0.f, false) == "26 19 80 00 A2 66 66 93");
 }
+
+TEST_CASE("I2C SGP4x measureRawSignal converts the compensation parameters to ticks", "[i2c][sgp4x]")
+{
+    struct Case
+    {
+        float relativeHumidity;
+        float temperature;
+        const char* expected;
+    };
+
+    const Case testCase = GENERATE(
+        // The ticks are rounded: 50 * 65535 / 100 = 32767.5 -> 0x8000 (CRC 0xA2), the temperature is exact:
+        // (25 + 45) * 65535 / 175 = 0x6666 (CRC 0x93)
+        Case{50.f, 25.f, "26 19 80 00 A2 66 66 93"},
+        // Truncating would give a different tick: 10 %RH = 6553.5 -> 0x199A (CRC 0xCE, truncated 0x1999)
+        Case{10.f, 25.f, "26 19 19 9A CE 66 66 93"},
+        // 20 degree celsius = 24341.57 -> 0x5F16 (CRC 0x1A, truncated 0x5F15)
+        Case{50.f, 20.f, "26 19 80 00 A2 5F 16 1A"},
+        // Lower limits (SGP40 data sheet, Table 10): 0 %RH and -45 degree celsius are 0x0000 (CRC 0x81)
+        Case{0.f, -45.f, "26 19 00 00 81 00 00 81"},
+        // Upper limits: 100 %RH and 130 degree celsius are 0xFFFF (CRC 0xAC)
+        Case{100.f, 130.f, "26 19 FF FF AC FF FF AC"});
+    CAPTURE(testCase.relativeHumidity, testCase.temperature);
+
+    REQUIRE(measure(testCase.relativeHumidity, testCase.temperature, true) == testCase.expected);
+}
