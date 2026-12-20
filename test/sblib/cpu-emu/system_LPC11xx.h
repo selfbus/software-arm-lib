@@ -1,64 +1,45 @@
-/**************************************************************************//**
- * @file     system_LPC11xx.h
- * @brief    CMSIS Cortex-M0 Device Peripheral Access Layer Header File
- *           for the NXP LPC11xx Device Series
- * @version  V1.00
- * @date     17. November 2009
+/**
+ * System and clock initialization of the LPC111x (Cortex-M0): SystemInit(), SystemCoreClockUpdate(), SystemCoreClock
  *
- * @note
- * Copyright (C) 2009 ARM Limited. All rights reserved.
+ * Host test copy of vendor/CMSIS_CORE_LPC11xx/inc/system_LPC11xx.h, SystemCoreClock is defined in system_lpc11xx.cpp.
+ * Same interface as the CMSIS system file, written from the NXP user manual UM10398 (Rev. 12.4),
+ * chapter 3 "LPC111x/LPC11Cxx System configuration (SYSCON)".
  *
  * @par
- * ARM Limited (ARM) is supplying this software for use with Cortex-M 
- * processor based microcontrollers.  This file can be freely distributed 
- * within development tools that are supporting such ARM based processors. 
- *
- * @par
- * THIS SOFTWARE IS PROVIDED "AS IS".  NO WARRANTIES, WHETHER EXPRESS, IMPLIED
- * OR STATUTORY, INCLUDING, BUT NOT LIMITED TO, IMPLIED WARRANTIES OF
- * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE APPLY TO THIS SOFTWARE.
- * ARM SHALL NOT, IN ANY CIRCUMSTANCES, BE LIABLE FOR SPECIAL, INCIDENTAL, OR
- * CONSEQUENTIAL DAMAGES, FOR ANY REASON WHATSOEVER.
- *
- ******************************************************************************/
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as
+ * published by the Free Software Foundation.
+ */
 
+#ifndef SYSTEM_LPC11XX_H_
+#define SYSTEM_LPC11XX_H_
 
-#ifndef __SYSTEM_LPC11xx_H
-#define __SYSTEM_LPC11xx_H
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include <stdint.h>
-
-extern uint32_t SystemCoreClock;     /*!< System Clock Frequency (Core Clock)  */
-
+/**
+ * @brief Frequency of the system clock (core clock) in Hz.
+ * @details 48 MHz after SystemInit(). Call SystemCoreClockUpdate() after changing the clock registers.
+ */
+extern uint32_t SystemCoreClock;
 
 /**
- * Initialize the system
- *
- * @param  none
- * @return none
- *
- * @brief  Setup the microcontroller system.
- *         Initialize the System and update the SystemCoreClock variable.
+ * @brief Sets up the clocks after reset, called by the start-up code before the C++ constructors and main().
+ * @details System oscillator 12 MHz, system PLL M = 4, P = 2 (48 MHz), main clock = PLL output,
+ *          AHB clock divider 1, clocks of the used blocks enabled, SPI0, UART and SPI1 clock dividers 1.
  */
-extern void SystemInit (void);
+void SystemInit(void);
 
 /**
- * Update SystemCoreClock variable
- *
- * @param  none
- * @return none
- *
- * @brief  Updates the SystemCoreClock with current core Clock 
- *         retrieved from cpu registers.
+ * @brief Calculates SystemCoreClock from the current clock registers.
  */
-extern void SystemCoreClockUpdate (void);
+void SystemCoreClockUpdate(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* __SYSTEM_LPC11x_H */
+#endif /* SYSTEM_LPC11XX_H_ */
