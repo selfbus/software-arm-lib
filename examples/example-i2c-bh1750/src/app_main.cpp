@@ -23,7 +23,6 @@
 
 #include <sblib/types.h>
 #include <sblib/io_pin_names.h>
-#include <sblib/i2c.h>
 #include <sblib/eibBCU1.h>
 #include <sblib/serial.h>
 #include <sblib/i2c/bh1750.h>
