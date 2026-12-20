@@ -1,11 +1,10 @@
 /**
- * Register layout of the LPC111x system blocks (LPC1100XL series, e.g. LPC1115/303): SYSCON, PMU, IOCON, GPIO
+ * Register layout of the LPC111x peripherals (LPC1100XL series, e.g. LPC1115/303)
  *
  * Written from the NXP user manual UM10398 (Rev. 12.4, 22 December 2016). Each block below names the chapter and
  * the table of its register overview; offsets, access, gaps and order of the members follow these tables. Access:
- * R -> __I, W -> __O, R/W -> __IO. Member and type names are the CMSIS names the callers use.
- *
- * Intermediate step: the other peripheral blocks are still defined in LPC11xx.h.
+ * R -> __I, W -> __O, R/W -> __IO. Member and type names are the CMSIS names the callers use. Not included: C_CAN
+ * (LPC11Cxx only).
  *
  * The file defines no addresses and no instances. It needs the access qualifiers __I, __O and __IO of core_cm0.h
  * and is therefore read by LPC11xx.h after core_cm0.h. The interrupt numbers are in lpc11xx_irqn.h.
@@ -310,5 +309,254 @@ static_assert(offsetof(LPC_GPIO_TypeDef, RIS) == 0x8014, "LPC_GPIO_TypeDef.RIS")
 static_assert(offsetof(LPC_GPIO_TypeDef, MIS) == 0x8018, "LPC_GPIO_TypeDef.MIS");
 static_assert(offsetof(LPC_GPIO_TypeDef, IC) == 0x801C, "LPC_GPIO_TypeDef.IC");
 static_assert(sizeof(LPC_GPIO_TypeDef) == 0x8020, "size of LPC_GPIO_TypeDef");
+
+/**
+ * UART, chapter 13, Table 184 (base 0x4000 8000).
+ * 0x000 and 0x004 select the divisor latch while LCR bit DLAB is 1. 0x058 is not described in the manual;
+ * it stays a gap so that the block keeps its size 0x5C.
+ */
+typedef struct
+{
+    union
+    {
+        __I  uint32_t RBR;          // 0x000 read, DLAB = 0
+        __O  uint32_t THR;          // 0x000 write, DLAB = 0
+        __IO uint32_t DLL;          // 0x000 DLAB = 1
+    };
+    union
+    {
+        __IO uint32_t DLM;          // 0x004 DLAB = 1
+        __IO uint32_t IER;          // 0x004 DLAB = 0
+    };
+    union
+    {
+        __I  uint32_t IIR;          // 0x008 read
+        __O  uint32_t FCR;          // 0x008 write
+    };
+    __IO uint32_t LCR;              // 0x00C
+    __IO uint32_t MCR;              // 0x010
+    __I  uint32_t LSR;              // 0x014
+    __I  uint32_t MSR;              // 0x018
+    __IO uint32_t SCR;              // 0x01C
+    __IO uint32_t ACR;              // 0x020
+         uint32_t gap_024;
+    __IO uint32_t FDR;              // 0x028
+         uint32_t gap_02c;
+    __IO uint32_t TER;              // 0x030
+         uint32_t gap_034[6];
+    __IO uint32_t RS485CTRL;        // 0x04C
+    __IO uint32_t ADRMATCH;         // 0x050, RS485ADRMATCH in the manual
+    __IO uint32_t RS485DLY;         // 0x054
+         uint32_t gap_058;
+} LPC_UART_TypeDef;
+
+static_assert(offsetof(LPC_UART_TypeDef, RBR) == 0x000, "LPC_UART_TypeDef.RBR");
+static_assert(offsetof(LPC_UART_TypeDef, THR) == 0x000, "LPC_UART_TypeDef.THR");
+static_assert(offsetof(LPC_UART_TypeDef, DLL) == 0x000, "LPC_UART_TypeDef.DLL");
+static_assert(offsetof(LPC_UART_TypeDef, DLM) == 0x004, "LPC_UART_TypeDef.DLM");
+static_assert(offsetof(LPC_UART_TypeDef, IER) == 0x004, "LPC_UART_TypeDef.IER");
+static_assert(offsetof(LPC_UART_TypeDef, IIR) == 0x008, "LPC_UART_TypeDef.IIR");
+static_assert(offsetof(LPC_UART_TypeDef, FCR) == 0x008, "LPC_UART_TypeDef.FCR");
+static_assert(offsetof(LPC_UART_TypeDef, LCR) == 0x00C, "LPC_UART_TypeDef.LCR");
+static_assert(offsetof(LPC_UART_TypeDef, MCR) == 0x010, "LPC_UART_TypeDef.MCR");
+static_assert(offsetof(LPC_UART_TypeDef, LSR) == 0x014, "LPC_UART_TypeDef.LSR");
+static_assert(offsetof(LPC_UART_TypeDef, MSR) == 0x018, "LPC_UART_TypeDef.MSR");
+static_assert(offsetof(LPC_UART_TypeDef, SCR) == 0x01C, "LPC_UART_TypeDef.SCR");
+static_assert(offsetof(LPC_UART_TypeDef, ACR) == 0x020, "LPC_UART_TypeDef.ACR");
+static_assert(offsetof(LPC_UART_TypeDef, FDR) == 0x028, "LPC_UART_TypeDef.FDR");
+static_assert(offsetof(LPC_UART_TypeDef, TER) == 0x030, "LPC_UART_TypeDef.TER");
+static_assert(offsetof(LPC_UART_TypeDef, RS485CTRL) == 0x04C, "LPC_UART_TypeDef.RS485CTRL");
+static_assert(offsetof(LPC_UART_TypeDef, ADRMATCH) == 0x050, "LPC_UART_TypeDef.ADRMATCH");
+static_assert(offsetof(LPC_UART_TypeDef, RS485DLY) == 0x054, "LPC_UART_TypeDef.RS485DLY");
+static_assert(sizeof(LPC_UART_TypeDef) == 0x05C, "size of LPC_UART_TypeDef");
+
+/**
+ * SPI0/1 with SSP, chapter 14, Table 207 (SPI0, base 0x4004 0000) and Table 208 (SPI1, base 0x4005 8000).
+ */
+typedef struct
+{
+    __IO uint32_t CR0;              // 0x000
+    __IO uint32_t CR1;              // 0x004
+    __IO uint32_t DR;               // 0x008
+    __I  uint32_t SR;               // 0x00C
+    __IO uint32_t CPSR;             // 0x010
+    __IO uint32_t IMSC;             // 0x014
+    __I  uint32_t RIS;              // 0x018
+    __I  uint32_t MIS;              // 0x01C
+    __O  uint32_t ICR;              // 0x020
+} LPC_SSP_TypeDef;
+
+static_assert(offsetof(LPC_SSP_TypeDef, CR0) == 0x000, "LPC_SSP_TypeDef.CR0");
+static_assert(offsetof(LPC_SSP_TypeDef, CR1) == 0x004, "LPC_SSP_TypeDef.CR1");
+static_assert(offsetof(LPC_SSP_TypeDef, DR) == 0x008, "LPC_SSP_TypeDef.DR");
+static_assert(offsetof(LPC_SSP_TypeDef, SR) == 0x00C, "LPC_SSP_TypeDef.SR");
+static_assert(offsetof(LPC_SSP_TypeDef, CPSR) == 0x010, "LPC_SSP_TypeDef.CPSR");
+static_assert(offsetof(LPC_SSP_TypeDef, IMSC) == 0x014, "LPC_SSP_TypeDef.IMSC");
+static_assert(offsetof(LPC_SSP_TypeDef, RIS) == 0x018, "LPC_SSP_TypeDef.RIS");
+static_assert(offsetof(LPC_SSP_TypeDef, MIS) == 0x01C, "LPC_SSP_TypeDef.MIS");
+static_assert(offsetof(LPC_SSP_TypeDef, ICR) == 0x020, "LPC_SSP_TypeDef.ICR");
+static_assert(sizeof(LPC_SSP_TypeDef) == 0x024, "size of LPC_SSP_TypeDef");
+
+/**
+ * I2C-bus controller, chapter 15, Table 219 (base 0x4000 0000).
+ */
+typedef struct
+{
+    __IO uint32_t CONSET;           // 0x000
+    __I  uint32_t STAT;             // 0x004
+    __IO uint32_t DAT;              // 0x008
+    __IO uint32_t ADR0;             // 0x00C
+    __IO uint32_t SCLH;             // 0x010
+    __IO uint32_t SCLL;             // 0x014
+    __O  uint32_t CONCLR;           // 0x018
+    __IO uint32_t MMCTRL;           // 0x01C
+    __IO uint32_t ADR1;             // 0x020
+    __IO uint32_t ADR2;             // 0x024
+    __IO uint32_t ADR3;             // 0x028
+    __I  uint32_t DATA_BUFFER;      // 0x02C
+    __IO uint32_t MASK0;            // 0x030
+    __IO uint32_t MASK1;            // 0x034
+    __IO uint32_t MASK2;            // 0x038
+    __IO uint32_t MASK3;            // 0x03C
+} LPC_I2C_TypeDef;
+
+static_assert(offsetof(LPC_I2C_TypeDef, CONSET) == 0x000, "LPC_I2C_TypeDef.CONSET");
+static_assert(offsetof(LPC_I2C_TypeDef, STAT) == 0x004, "LPC_I2C_TypeDef.STAT");
+static_assert(offsetof(LPC_I2C_TypeDef, DAT) == 0x008, "LPC_I2C_TypeDef.DAT");
+static_assert(offsetof(LPC_I2C_TypeDef, ADR0) == 0x00C, "LPC_I2C_TypeDef.ADR0");
+static_assert(offsetof(LPC_I2C_TypeDef, SCLH) == 0x010, "LPC_I2C_TypeDef.SCLH");
+static_assert(offsetof(LPC_I2C_TypeDef, SCLL) == 0x014, "LPC_I2C_TypeDef.SCLL");
+static_assert(offsetof(LPC_I2C_TypeDef, CONCLR) == 0x018, "LPC_I2C_TypeDef.CONCLR");
+static_assert(offsetof(LPC_I2C_TypeDef, MMCTRL) == 0x01C, "LPC_I2C_TypeDef.MMCTRL");
+static_assert(offsetof(LPC_I2C_TypeDef, ADR1) == 0x020, "LPC_I2C_TypeDef.ADR1");
+static_assert(offsetof(LPC_I2C_TypeDef, ADR2) == 0x024, "LPC_I2C_TypeDef.ADR2");
+static_assert(offsetof(LPC_I2C_TypeDef, ADR3) == 0x028, "LPC_I2C_TypeDef.ADR3");
+static_assert(offsetof(LPC_I2C_TypeDef, DATA_BUFFER) == 0x02C, "LPC_I2C_TypeDef.DATA_BUFFER");
+static_assert(offsetof(LPC_I2C_TypeDef, MASK0) == 0x030, "LPC_I2C_TypeDef.MASK0");
+static_assert(offsetof(LPC_I2C_TypeDef, MASK1) == 0x034, "LPC_I2C_TypeDef.MASK1");
+static_assert(offsetof(LPC_I2C_TypeDef, MASK2) == 0x038, "LPC_I2C_TypeDef.MASK2");
+static_assert(offsetof(LPC_I2C_TypeDef, MASK3) == 0x03C, "LPC_I2C_TypeDef.MASK3");
+static_assert(sizeof(LPC_I2C_TypeDef) == 0x040, "size of LPC_I2C_TypeDef");
+
+/**
+ * 16-bit and 32-bit counter/timers of the LPC1100XL series, same layout for all four:
+ * CT16B0/1 chapter 19, Table 296/297 (base 0x4000 C000, 0x4001 0000),
+ * CT32B0/1 chapter 21, Table 328/329 (base 0x4001 4000, 0x4001 8000).
+ * MR0..MR3 and CR0..CR1 are consecutive words; the timer code indexes them from MR0 and CR0.
+ */
+typedef struct
+{
+    __IO uint32_t IR;               // 0x000
+    __IO uint32_t TCR;              // 0x004
+    __IO uint32_t TC;               // 0x008
+    __IO uint32_t PR;               // 0x00C
+    __IO uint32_t PC;               // 0x010
+    __IO uint32_t MCR;              // 0x014
+    __IO uint32_t MR0;              // 0x018
+    __IO uint32_t MR1;              // 0x01C
+    __IO uint32_t MR2;              // 0x020
+    __IO uint32_t MR3;              // 0x024
+    __IO uint32_t CCR;              // 0x028
+    __I  uint32_t CR0;              // 0x02C
+    __I  uint32_t CR1;              // 0x030
+         uint32_t gap_034[2];
+    __IO uint32_t EMR;              // 0x03C
+         uint32_t gap_040[12];
+    __IO uint32_t CTCR;             // 0x070
+    __IO uint32_t PWMC;             // 0x074
+} LPC_TMR_TypeDef;
+
+static_assert(offsetof(LPC_TMR_TypeDef, IR) == 0x000, "LPC_TMR_TypeDef.IR");
+static_assert(offsetof(LPC_TMR_TypeDef, TCR) == 0x004, "LPC_TMR_TypeDef.TCR");
+static_assert(offsetof(LPC_TMR_TypeDef, TC) == 0x008, "LPC_TMR_TypeDef.TC");
+static_assert(offsetof(LPC_TMR_TypeDef, PR) == 0x00C, "LPC_TMR_TypeDef.PR");
+static_assert(offsetof(LPC_TMR_TypeDef, PC) == 0x010, "LPC_TMR_TypeDef.PC");
+static_assert(offsetof(LPC_TMR_TypeDef, MCR) == 0x014, "LPC_TMR_TypeDef.MCR");
+static_assert(offsetof(LPC_TMR_TypeDef, MR0) == 0x018, "LPC_TMR_TypeDef.MR0");
+static_assert(offsetof(LPC_TMR_TypeDef, MR1) == 0x01C, "LPC_TMR_TypeDef.MR1");
+static_assert(offsetof(LPC_TMR_TypeDef, MR2) == 0x020, "LPC_TMR_TypeDef.MR2");
+static_assert(offsetof(LPC_TMR_TypeDef, MR3) == 0x024, "LPC_TMR_TypeDef.MR3");
+static_assert(offsetof(LPC_TMR_TypeDef, CCR) == 0x028, "LPC_TMR_TypeDef.CCR");
+static_assert(offsetof(LPC_TMR_TypeDef, CR0) == 0x02C, "LPC_TMR_TypeDef.CR0");
+static_assert(offsetof(LPC_TMR_TypeDef, CR1) == 0x030, "LPC_TMR_TypeDef.CR1");
+static_assert(offsetof(LPC_TMR_TypeDef, EMR) == 0x03C, "LPC_TMR_TypeDef.EMR");
+static_assert(offsetof(LPC_TMR_TypeDef, CTCR) == 0x070, "LPC_TMR_TypeDef.CTCR");
+static_assert(offsetof(LPC_TMR_TypeDef, PWMC) == 0x074, "LPC_TMR_TypeDef.PWMC");
+static_assert(sizeof(LPC_TMR_TypeDef) == 0x078, "size of LPC_TMR_TypeDef");
+
+/**
+ * Windowed watchdog timer (LPC1100L/XL), chapter 22, Table 343 (base 0x4000 4000).
+ */
+typedef struct
+{
+    __IO uint32_t MOD;              // 0x000 WDMOD
+    __IO uint32_t TC;               // 0x004 WDTC
+    __O  uint32_t FEED;             // 0x008 WDFEED
+    __I  uint32_t TV;               // 0x00C WDTV
+         uint32_t gap_010;
+    __IO uint32_t WARNINT;          // 0x014 WDWARNINT
+    __IO uint32_t WINDOW;           // 0x018 WDWINDOW
+} LPC_WDT_TypeDef;
+
+static_assert(offsetof(LPC_WDT_TypeDef, MOD) == 0x000, "LPC_WDT_TypeDef.MOD");
+static_assert(offsetof(LPC_WDT_TypeDef, TC) == 0x004, "LPC_WDT_TypeDef.TC");
+static_assert(offsetof(LPC_WDT_TypeDef, FEED) == 0x008, "LPC_WDT_TypeDef.FEED");
+static_assert(offsetof(LPC_WDT_TypeDef, TV) == 0x00C, "LPC_WDT_TypeDef.TV");
+static_assert(offsetof(LPC_WDT_TypeDef, WARNINT) == 0x014, "LPC_WDT_TypeDef.WARNINT");
+static_assert(offsetof(LPC_WDT_TypeDef, WINDOW) == 0x018, "LPC_WDT_TypeDef.WINDOW");
+static_assert(sizeof(LPC_WDT_TypeDef) == 0x01C, "size of LPC_WDT_TypeDef");
+
+/**
+ * A/D converter, chapter 25, Table 363 (base 0x4001 C000). DR[n] is AD0DRn.
+ */
+typedef struct
+{
+    __IO uint32_t CR;               // 0x000
+    __IO uint32_t GDR;              // 0x004
+         uint32_t gap_008;
+    __IO uint32_t INTEN;            // 0x00C
+    __IO uint32_t DR[8];            // 0x010..0x02C
+    __I  uint32_t STAT;             // 0x030
+} LPC_ADC_TypeDef;
+
+static_assert(offsetof(LPC_ADC_TypeDef, CR) == 0x000, "LPC_ADC_TypeDef.CR");
+static_assert(offsetof(LPC_ADC_TypeDef, GDR) == 0x004, "LPC_ADC_TypeDef.GDR");
+static_assert(offsetof(LPC_ADC_TypeDef, INTEN) == 0x00C, "LPC_ADC_TypeDef.INTEN");
+static_assert(offsetof(LPC_ADC_TypeDef, DR) == 0x010, "LPC_ADC_TypeDef.DR");
+static_assert(offsetof(LPC_ADC_TypeDef, STAT) == 0x030, "LPC_ADC_TypeDef.STAT");
+static_assert(sizeof(LPC_ADC_TypeDef) == 0x034, "size of LPC_ADC_TypeDef");
+
+/**
+ * Flash memory controller, chapter 26, Table 409 (base 0x4003 C000); FLASHCFG at 0x010 from chapter 3, Table 48
+ * (and Table 408).
+ */
+typedef struct
+{
+         uint32_t gap_000[4];
+    __IO uint32_t FLASHCFG;         // 0x010
+         uint32_t gap_014[3];
+    __IO uint32_t FMSSTART;         // 0x020
+    __IO uint32_t FMSSTOP;          // 0x024
+         uint32_t gap_028;
+    __I  uint32_t FMSW0;            // 0x02C
+    __I  uint32_t FMSW1;            // 0x030
+    __I  uint32_t FMSW2;            // 0x034
+    __I  uint32_t FMSW3;            // 0x038
+         uint32_t gap_03c[1001];
+    __I  uint32_t FMSTAT;           // 0xFE0
+         uint32_t gap_fe4;
+    __O  uint32_t FMSTATCLR;        // 0xFE8
+} LPC_FLASHCTRL_Type;
+
+static_assert(offsetof(LPC_FLASHCTRL_Type, FLASHCFG) == 0x010, "LPC_FLASHCTRL_Type.FLASHCFG");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSSTART) == 0x020, "LPC_FLASHCTRL_Type.FMSSTART");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSSTOP) == 0x024, "LPC_FLASHCTRL_Type.FMSSTOP");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSW0) == 0x02C, "LPC_FLASHCTRL_Type.FMSW0");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSW1) == 0x030, "LPC_FLASHCTRL_Type.FMSW1");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSW2) == 0x034, "LPC_FLASHCTRL_Type.FMSW2");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSW3) == 0x038, "LPC_FLASHCTRL_Type.FMSW3");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSTAT) == 0xFE0, "LPC_FLASHCTRL_Type.FMSTAT");
+static_assert(offsetof(LPC_FLASHCTRL_Type, FMSTATCLR) == 0xFE8, "LPC_FLASHCTRL_Type.FMSTATCLR");
+static_assert(sizeof(LPC_FLASHCTRL_Type) == 0xFEC, "size of LPC_FLASHCTRL_Type");
 
 #endif /* LPC11XX_REGISTERS_H_ */
