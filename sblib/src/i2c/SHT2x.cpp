@@ -40,6 +40,13 @@ namespace
     constexpr uint32_t MEASUREMENT_TIMEOUT_MS = 100;
     // Other accesses (user register): no clock stretching
     constexpr uint32_t I2C_TIMEOUT_MS = I2cMaster::DEFAULT_TIMEOUT_MS;
+    // Time limit of readSensor() for all attempts of a measurement. It is checked before each attempt, so an attempt
+    // that starts just before the limit still runs to its end. One attempt with the retry of the I2C master takes at
+    // most 3 * (MEASUREMENT_TIMEOUT_MS + 1) ms (access, bus recovery, access; the recovery pulses take less than 1 ms),
+    // so readSensor() returns at the latest about READ_SENSOR_LIMIT_MS + 304 ms = 604 ms after its start.
+    constexpr uint32_t READ_SENSOR_LIMIT_MS = 300;
+    // Pause after a failed attempt, so a missing sensor is not addressed without a break (as in SHT4x)
+    constexpr uint32_t RETRY_PAUSE_MS = 1;
 } // namespace
 
 // Specify the constants for water vapor and barometric pressure.
@@ -120,7 +127,7 @@ float SHT2xClass::GetDewPoint()
 
 uint16_t SHT2xClass::readSensor(const uint8_t command)
 {
-    const uint32_t timeout = millis() + 300; // 300ms timeout for I2C communication
+    const uint32_t start = millis(); // start of the time limit READ_SENSOR_LIMIT_MS
 
     if (!initialized)
     {
@@ -130,14 +137,19 @@ uint16_t SHT2xClass::readSensor(const uint8_t command)
     if (initialized)
     {
         uint8_t result[3];
-        // loop to receive measurement result within the timeout period
-        while (i2cMaster.writeReadWithRetry(eSHT2xAddress, &command, 1, result, 3, MEASUREMENT_TIMEOUT_MS) !=
-               I2cMasterResult::Ok)
+        // loop to receive measurement result within the timeout period, no new attempt once the limit is reached
+        while (true)
         {
-            if ((millis() - timeout) > 0)
+            if (elapsed(start) >= READ_SENSOR_LIMIT_MS)
             {
                 return 0;
             }
+            if (i2cMaster.writeReadWithRetry(eSHT2xAddress, &command, 1, result, 3, MEASUREMENT_TIMEOUT_MS) ==
+                I2cMasterResult::Ok)
+            {
+                break;
+            }
+            delay(RETRY_PAUSE_MS);
         }
 
         // CRC check

@@ -18,6 +18,7 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/test_ccs811.cpp
         src/test_ds2482.cpp
         src/test_sgp4x.cpp
+        src/test_sht2x.cpp
         src/test_sht4x.cpp
         src/test_ioports.cpp
         src/test_ioports_get_pin_function_number.cpp
