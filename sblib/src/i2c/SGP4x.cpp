@@ -12,9 +12,17 @@
 
 #include <cstdint>
 #include <sblib/i2c/SGP4x.h>
-#include <sblib/i2c.h>
+#include "sblib/i2c_master.h"
 #include <sblib/timer.h>
 #include <sblib/bits.h>
+
+namespace
+{
+    // Time limit of each I2C access. SGP40 data sheet (version 1.2, February 2022), section 4.5 and Table 8: the
+    // sensor does not acknowledge while it measures; the driver waits the processing time with delay() before it
+    // reads. The driver uses no clock stretching.
+    constexpr uint32_t I2C_TIMEOUT_MS = 10;
+} // namespace
 
 typedef enum
 {
@@ -45,10 +53,9 @@ SGP4xResult SGP4xClass::readSensor(Sgp4xCommand command, uint8_t* commandBuffer,
     commandBuffer[0] = highByte((uint16_t)command);
     commandBuffer[1] = lowByte((uint16_t)command);
 
-    int32_t bytesProcessed = Chip_I2C_MasterSend(I2C0, eSGP4xAddress, commandBuffer, commandBufferSize);
-    if (bytesProcessed != commandBufferSize)
+    if (i2cMaster.writeWithRetry(eSGP4xAddress, commandBuffer, commandBufferSize, I2C_TIMEOUT_MS) !=
+        I2cMasterResult::Ok)
     {
-        i2c_lpcopen_init();
         return SGP4xResult::sendError;
     }
 
@@ -63,12 +70,11 @@ SGP4xResult SGP4xClass::readSensor(Sgp4xCommand command, uint8_t* commandBuffer,
         return SGP4xResult::success;
     }
 
-    bytesProcessed = Chip_I2C_MasterRead(I2C0, eSGP4xAddress, readBuffer, readBufferSize);
-    if (bytesProcessed != readBufferSize)
+    if (i2cMaster.readWithRetry(eSGP4xAddress, readBuffer, readBufferSize, I2C_TIMEOUT_MS) != I2cMasterResult::Ok)
     {
-        i2c_lpcopen_init();
         return SGP4xResult::readError;
     }
+    const uint8_t bytesProcessed = readBufferSize;
 
     // crc8 checksum is transmitted after every word (2 bytes)
     // including the checksum we have to receive a multiple of 3 bytes
@@ -90,7 +96,7 @@ SGP4xResult SGP4xClass::readSensor(Sgp4xCommand command, uint8_t* commandBuffer,
 
 SGP4xResult SGP4xClass::init(const uint32_t samplingIntervalMs)
 {
-    i2c_lpcopen_init();
+    i2cMaster.initIfNeeded();
     rawVocTics = 0;
     rawNoxTics = 0;
     vocIndexValue = -1;
