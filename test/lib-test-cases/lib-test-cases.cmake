@@ -17,6 +17,7 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/test_i2c_master.cpp
         src/test_ccs811.cpp
         src/test_ds2482.cpp
+        src/test_ds3231.cpp
         src/test_sgp4x.cpp
         src/test_sht2x.cpp
         src/test_sht4x.cpp

@@ -15,7 +15,7 @@
 #include <cstdint>
 
 
-#define DS3231_I2C_ADRS 0x68 << 1    // (DS3231_I2C_ADRS << 1)
+#define DS3231_I2C_ADRS 0x68         // 7-bit slave address 1101000 (DS3231 data sheet, I2C Serial Data Bus)
 
 #define AM_PM     (1 << 5)
 #define MODE      (1 << 6)
