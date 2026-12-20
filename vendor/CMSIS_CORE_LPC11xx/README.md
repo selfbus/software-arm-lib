@@ -22,6 +22,9 @@ UM10398 is the NXP user manual "LPC111x/LPC11Cxx User manual" (Rev. 12.4, 22 Dec
 | `inc/system_LPC11xx.h` | own text | GPL-3 | UM10398, chapter 3 (SYSCON) |
 | `src/system_LPC11xx.c` | own text | GPL-3 | UM10398, ch. 3; register sequence of `SystemInit()` from CMSIS V1.00 |
 
+`CMakeLists.txt`, `CMakePresets.json` and `LPC11xx_src.cmake` are the build files of this project. `liblinks.xml` is an
+NXP LPCXpresso IDE file.
+
 `LPC11xx.h` reads `lpc11xx_irqn.h`, `core_cm0.h`, `system_LPC11xx.h` and `lpc11xx_registers.h` in this order.
 `lpc11xx_registers.h` needs the access qualifiers of `core_cm0.h` and stops with an error when it is included on its
 own: include `LPC11xx.h`.
