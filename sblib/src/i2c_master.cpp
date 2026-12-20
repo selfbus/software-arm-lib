@@ -21,6 +21,14 @@ bool I2cMaster::isInitialized() const
     return initialized;
 }
 
+void I2cMaster::initIfNeeded()
+{
+    if (!initialized)
+    {
+        init();
+    }
+}
+
 I2cMasterResult I2cMaster::write(const uint8_t address, const uint8_t* data, const uint32_t length,
                                  const uint32_t timeoutMs)
 {

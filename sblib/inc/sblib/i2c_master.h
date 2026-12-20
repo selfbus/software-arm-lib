@@ -86,12 +86,18 @@ public:
     void init(I2cMasterSpeed speed = I2cMasterSpeed::Standard100kHz);
 
     /**
-     * @brief Tell whether init() was called. Drivers call init() only if not, so that the bit rate chosen by the
+     * @brief Tell whether init() was called. Drivers call initIfNeeded(), so that the bit rate chosen by the
      *        application stays.
      *
      * @return true if init() was called.
      */
     bool isInitialized() const;
+
+    /**
+     * @brief Call init() with the default bit rate unless init() was called before. For the drivers of the I2C
+     *        devices: a bit rate the application has chosen stays.
+     */
+    void initIfNeeded();
 
     /**
      * @brief Send bytes to a slave: START, SLA+W, data, STOP.
