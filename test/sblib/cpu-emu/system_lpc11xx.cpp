@@ -2,6 +2,7 @@
 #include <string.h>
 #include "iap_emu.h"
 #include "sblib/platform.h"
+#include "wait_hook.h"
 
 SCB_Type           _SCB;
 SysTick_Type       _SysTick;
@@ -163,5 +164,7 @@ extern void setMillis(unsigned int newSystemTime);
 
 void _test_wfi(void)
 {
+    // delay() waits here: the models and the simulated time advance in the waiting thread (wait_hook.h)
+    runWaitHooks();
     setMillis(millis() + wfiSystemTimeInc);
 }
