@@ -6,8 +6,10 @@
  * R -> __I, W -> __O, R/W -> __IO. Member and type names are the CMSIS names the callers use. Not included: C_CAN
  * (LPC11Cxx only).
  *
- * The file defines no addresses and no instances. It needs the access qualifiers __I, __O and __IO of core_cm0.h
- * and is therefore read by LPC11xx.h after core_cm0.h. The interrupt numbers are in lpc11xx_irqn.h.
+ * Shared by the target header LPC11xx.h (vendor/CMSIS_CORE_LPC11xx/inc) and the host emulation
+ * (test/sblib/cpu-emu/LPC11xx.h). The file defines no addresses and no instances. It needs the access qualifiers
+ * __I, __O and __IO of core_cm0.h and is therefore read by the device headers after core_cm0.h. The interrupt
+ * numbers are in lpc11xx_irqn.h.
  *
  * @par
  * This program is free software; you can redistribute it and/or modify

@@ -4,7 +4,8 @@
  * Written from the NXP user manual UM10398 (Rev. 12.4, 22 December 2016): peripheral interrupts from chapter 6,
  * Table 55, Cortex-M0 exceptions from chapter 28, Table 428. Names are the CMSIS names the callers use.
  *
- * Read by LPC11xx.h before core_cm0.h, which needs IRQn_Type.
+ * Shared by the target header LPC11xx.h (vendor/CMSIS_CORE_LPC11xx/inc) and the host emulation
+ * (test/sblib/cpu-emu/LPC11xx.h). core_cm0.h needs IRQn_Type, so both device headers read this file before it.
  *
  * @par
  * This program is free software; you can redistribute it and/or modify
