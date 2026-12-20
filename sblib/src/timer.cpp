@@ -65,7 +65,8 @@ void delay(unsigned int msec)
 void delayMicroseconds(const unsigned int usec)
 {
 #ifdef IAP_EMULATION
-    ///\todo implement propper delayMicroseconds() for unit testing
+    // Host tests: the CPU emulation runs its wait hooks, the simulated time stays (test/sblib/cpu-emu)
+    _test_delay_microseconds();
     return;
 #endif
     uint16_t lastSystemTickValue = SysTick->VAL; // get our start SysTickcount

@@ -168,3 +168,9 @@ void _test_wfi(void)
     runWaitHooks();
     setMillis(millis() + wfiSystemTimeInc);
 }
+
+void _test_delay_microseconds(void)
+{
+    // delayMicroseconds() waits here: the models act, the simulated time stays (a few microseconds are no millisecond)
+    runWaitHooks();
+}

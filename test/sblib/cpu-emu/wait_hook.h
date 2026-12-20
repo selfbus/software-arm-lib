@@ -2,16 +2,18 @@
  * Hooks that run in every wait of the code under test, in the waiting thread
  *
  * The code under test waits in loops that end when a peripheral changes its registers or when millis() reaches a
- * time limit, for example Stream::timedRead() (elapsed()) and delay() (__WFI()). If the peripheral models and the
- * simulated time ran in threads of their own on the host, the waiting thread would spin and the result and the
- * duration of a test would depend on how often these threads get the CPU.
+ * time limit, for example Stream::timedRead() (elapsed()), delay() (__WFI()) and delayMicroseconds(). If the
+ * peripheral models and the simulated time ran in threads of their own on the host, the waiting thread would spin and
+ * the result and the duration of a test would depend on how often these threads get the CPU.
  *
  * Instead, each wait calls runWaitHooks(): elapsed() through the linker option --wrap=_Z7elapsedj (see
- * test/lib-test-cases/CMakeLists.txt) and __WFI() through _test_wfi(). The hooks run in the order they were
- * installed: first the peripheral models (they answer the code under test), then the simulated time.
+ * test/lib-test-cases/CMakeLists.txt), __WFI() through _test_wfi() and delayMicroseconds() through
+ * _test_delay_microseconds() (core_cmInstr.h). The hooks run in the order they were installed: first the peripheral
+ * models (they answer the code under test), then the simulated time.
  *
  * The test program has to be linked with --wrap=_Z7elapsedj and elapsed_wait_hook.cpp, as in
- * test/lib-test-cases/CMakeLists.txt. Without it the hooks run only in delay(), and a loop on elapsed() never ends.
+ * test/lib-test-cases/CMakeLists.txt. Without it the hooks run only in delay() and delayMicroseconds(), and a loop on
+ * elapsed() never ends.
  *
  * Every call of elapsed() runs the hooks, also one that only measures a time (BcuDefault::loop(), a duration in a
  * test). A test therefore measures a duration with millis() - start, not with elapsed(start).

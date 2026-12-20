@@ -344,6 +344,14 @@ __attribute__( ( always_inline ) ) __STATIC_INLINE void __WFI(void)
 }
 
 
+/** \brief  Wait of delayMicroseconds() in the host tests (no instruction of the target)
+
+    Runs the wait hooks of the emulation as __WFI() does, but leaves the simulated time (millis()) as it is.
+ */
+
+extern void _test_delay_microseconds(void);
+
+
 /** \brief  Wait For Event
 
     Wait For Event is a hint instruction that permits the processor to enter
