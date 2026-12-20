@@ -23,16 +23,23 @@
  ****************************************************/
 
 #include <sblib/i2c/CCS811.h>
-#include <sblib/i2c.h>
+#include "sblib/i2c_master.h"
 #include <sblib/timer.h>
 #include <sblib/digital_pin.h>
+
+namespace
+{
+    // Time limit of each I2C access. The driver uses no clock stretching, it waits with delay() and
+    // delayMicroseconds(). The CCS811 data sheet is not at hand: the default of the I2C master is an assumption.
+    constexpr uint32_t I2C_TIMEOUT_MS = I2cMaster::DEFAULT_TIMEOUT_MS;
+} // namespace
 
 
 bool CCS811Class::begin(const uint8_t I2C_ADDR, const int WAKE_PIN) {
     delay(70); // from datasheet - up to 70ms on the first Reset after new application download; up to 20ms delay after power on
     _I2C_ADDR = I2C_ADDR;
     _WAKE_PIN = WAKE_PIN;
-    i2c_lpcopen_init();
+    i2cMaster.initIfNeeded();
     pinMode(_WAKE_PIN, OUTPUT); // set WAKE pin as OUTPUT
 
     uint8_t hw_id = readHW_ID();
@@ -51,7 +58,7 @@ bool CCS811Class::begin(const uint8_t I2C_ADDR, const int WAKE_PIN) {
     delayMicroseconds(20); //take a little time for Wake recognizing (without this time it fails)
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
-    Chip_I2C_MasterSend(I2C0, _I2C_ADDR, &APP_START, sizeof(APP_START));
+    i2cMaster.writeWithRetry(_I2C_ADDR, &APP_START, sizeof(APP_START), I2C_TIMEOUT_MS);
 
     digitalWrite(_WAKE_PIN, true);
 
@@ -80,7 +87,7 @@ bool CCS811Class::begin(const uint8_t I2C_ADDR, const int WAKE_PIN) {
      * 100: Mode 4 – Constant power mode, sensor measurement every 250ms
      */
     constexpr uint8_t i2cData[2] = {MEAS_MODE, 0x20}; // Mode 2 – Pulse heating mode IAQ measurement every 10 seconds
-    Chip_I2C_MasterSend(I2C0, _I2C_ADDR, i2cData, sizeof(i2cData));
+    i2cMaster.writeWithRetry(_I2C_ADDR, i2cData, sizeof(i2cData), I2C_TIMEOUT_MS);
     digitalWrite(_WAKE_PIN, true);
 
     return true;
@@ -92,7 +99,7 @@ char CCS811Class::readStatus(void) const
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     uint8_t status;        // = STATUS;
-    Chip_I2C_MasterCmdRead(I2C0, _I2C_ADDR, STATUS, &status, 1);
+    i2cMaster.writeReadWithRetry(_I2C_ADDR, &STATUS, 1, &status, 1, I2C_TIMEOUT_MS);
     digitalWrite(_WAKE_PIN, true);
     return status;
 }
@@ -102,7 +109,8 @@ char CCS811Class::readHW_ID(void) const
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     uint8_t hw_id;         // = HW_ID;
-    if (Chip_I2C_MasterCmdRead(I2C0, _I2C_ADDR, HW_ID, &hw_id, 1) != true){
+    if (i2cMaster.writeReadWithRetry(_I2C_ADDR, &HW_ID, 1, &hw_id, 1, I2C_TIMEOUT_MS) != I2cMasterResult::Ok)
+    {
         hw_id = 0;
     }
     digitalWrite(_WAKE_PIN, true);
@@ -121,7 +129,7 @@ uint16_t CCS811Class::getBaseline(void) const
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     uint8_t buffer[2];
-    Chip_I2C_MasterCmdRead(I2C0, _I2C_ADDR, BASELINE_REG, buffer, 2); // read BASELINE register
+    i2cMaster.writeReadWithRetry(_I2C_ADDR, &BASELINE_REG, 1, buffer, 2, I2C_TIMEOUT_MS); // read BASELINE register
 
     const uint16_t baseline = ((uint8_t)buffer[0] << 8) + buffer[1];
 
@@ -136,7 +144,7 @@ void CCS811Class::setBaseline(const uint16_t baseline) const
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     const uint8_t i2cData[] = {BASELINE_REG, (uint8_t)(baseline >> 8), (uint8_t)baseline};
-    Chip_I2C_MasterSend(I2C0, _I2C_ADDR, i2cData, sizeof(i2cData));
+    i2cMaster.writeWithRetry(_I2C_ADDR, i2cData, sizeof(i2cData), I2C_TIMEOUT_MS);
     digitalWrite(_WAKE_PIN, true); // set WAKE_PIN high - this puts sensor in sleep mode (~2uA) and all I2C communications are ignored
 }
 
@@ -145,7 +153,7 @@ char CCS811Class::readErrorID(const char _status) const
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     uint8_t error_id;      // = ERROR_ID;
-    Chip_I2C_MasterCmdRead(I2C0, _I2C_ADDR, ERROR_ID, &error_id, 1);
+    i2cMaster.writeReadWithRetry(_I2C_ADDR, &ERROR_ID, 1, &error_id, 1, I2C_TIMEOUT_MS);
     digitalWrite(_WAKE_PIN, true);
     uint8_t bit = (_status & 1) != 0; // black magic to read ERROR bit from STATUS register
     if (bit)
@@ -159,7 +167,7 @@ void CCS811Class::sleep() const
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     constexpr uint8_t i2cData[] = {MEAS_MODE, 0x00};
-    Chip_I2C_MasterSend(I2C0, _I2C_ADDR, i2cData, sizeof(i2cData));
+    i2cMaster.writeWithRetry(_I2C_ADDR, i2cData, sizeof(i2cData), I2C_TIMEOUT_MS);
     digitalWrite(_WAKE_PIN, true); // set WAKE_PIN high - this puts sensor in sleep mode (~2uA) and all I2C communications are ignored
 }
 
@@ -173,7 +181,7 @@ void CCS811Class::setMode(const uint8_t modeNumber) const
     _digitalWrite(_WAKE_PIN, false);
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     const uint8_t i2cData[] = {MEAS_MODE, (uint8_t)(modeNumber << 4)};
-    Chip_I2C_MasterSend(I2C0, _I2C_ADDR, i2cData, sizeof(i2cData));
+    i2cMaster.writeWithRetry(_I2C_ADDR, i2cData, sizeof(i2cData), I2C_TIMEOUT_MS);
     digitalWrite(_WAKE_PIN, true); // set WAKE_PIN high - this puts sensor in sleep mode (~2uA) and all I2C communications are ignored
 }
 
@@ -184,10 +192,12 @@ bool CCS811Class::getData(void) {
     delayMicroseconds(50); // recommended 50us delay after asserting WAKE pin
     uint8_t buffer[4];
 
-    const uint8_t len = Chip_I2C_MasterCmdRead(I2C0, _I2C_ADDR, ALG_RESULT_DATA, buffer, 4); // reading ALG_RESULT_DATA clears DATA_READY bit in 0x00
+    // reading ALG_RESULT_DATA clears DATA_READY bit in 0x00
+    const I2cMasterResult result =
+            i2cMaster.writeReadWithRetry(_I2C_ADDR, &ALG_RESULT_DATA, 1, buffer, 4, I2C_TIMEOUT_MS);
     digitalWrite(_WAKE_PIN, true);
 
-    if (len != 4)
+    if (result != I2cMasterResult::Ok)
     {
         return false;
     }
@@ -230,7 +240,7 @@ void CCS811Class::compensate(const float t, const float rh) const
     _ENV_DATA[4] = 0;
 
     //i2c_CCS811->Write(_I2C_ADDR, _ENV_DATA, sizeof(_ENV_DATA));
-    Chip_I2C_MasterSend(I2C0, _I2C_ADDR, _ENV_DATA, sizeof(_ENV_DATA));
+    i2cMaster.writeWithRetry(_I2C_ADDR, _ENV_DATA, sizeof(_ENV_DATA), I2C_TIMEOUT_MS);
 
     digitalWrite(_WAKE_PIN, true);
 }
