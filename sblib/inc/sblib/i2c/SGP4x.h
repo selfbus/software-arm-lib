@@ -118,9 +118,11 @@ public:
      * Executes the @ref Sgp4xCommand::measureRaw command to measure VOC and NOX
      * with optional temperature and relative humidity compensation
      *
-     * @param relativeHumidity    Relative humidity in percent. The ticks are rounded. Only used if
+     * @param relativeHumidity    Relative humidity in percent. Limited to 0...100 %RH (SGP40 data sheet, Table 10),
+     *                            NaN is treated as the lower limit. The ticks are rounded. Only used if
      *                            useCompensation is true.
-     * @param temperature         Temperature in degree celsius. The ticks are rounded. Only used if
+     * @param temperature         Temperature in degree celsius. Limited to -45...130 degree celsius (SGP40 data sheet,
+     *                            Table 10), NaN is treated as the lower limit. The ticks are rounded. Only used if
      *                            useCompensation is true.
      * @param useCompensation     Set true to use SGP4x internal temperature/humidity compensation
      *

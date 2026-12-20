@@ -25,6 +25,7 @@ namespace
 
     // Compensation parameters, SGP40 data sheet (version 1.2, February 2022), Table 10: 0 %RH and -45 degree celsius
     // are 0x0000, 100 %RH and 130 degree celsius are 0xFFFF
+    constexpr float HUMIDITY_MIN_RH = 0.f;
     constexpr float HUMIDITY_MAX_RH = 100.f;
     constexpr float TEMPERATURE_MIN_C = -45.f;
     constexpr float TEMPERATURE_MAX_C = 130.f;
@@ -177,10 +178,34 @@ SGP4xResult SGP4xClass::measureRawSignal(const float relativeHumidity, const flo
 
     if (useCompensation)
     {
-        // The ticks are rounded to the nearest integer (+ 0.5f before the conversion, which truncates)
-        const uint16_t relativeHumidityTicks = relativeHumidity * TICKS_MAX / HUMIDITY_MAX_RH + ROUND_TO_NEAREST;
+        // SGP40 data sheet (version 1.2, February 2022), Table 10: 0 %RH and -45 degree celsius are 0x0000, 100 %RH
+        // and 130 degree celsius are 0xFFFF. Limit the values before the conversion, the conversion of a float
+        // outside of the range of uint16_t is undefined. A value that is not a number (comparison false) gets the
+        // lower limit.
+        float limitedHumidity = relativeHumidity;
+        if (!(limitedHumidity >= HUMIDITY_MIN_RH))
+        {
+            limitedHumidity = HUMIDITY_MIN_RH;
+        }
+        if (limitedHumidity > HUMIDITY_MAX_RH)
+        {
+            limitedHumidity = HUMIDITY_MAX_RH;
+        }
+        float limitedTemperature = temperature;
+        if (!(limitedTemperature >= TEMPERATURE_MIN_C))
+        {
+            limitedTemperature = TEMPERATURE_MIN_C;
+        }
+        if (limitedTemperature > TEMPERATURE_MAX_C)
+        {
+            limitedTemperature = TEMPERATURE_MAX_C;
+        }
+
+        // The ticks are rounded to the nearest integer (+ 0.5f before the conversion, which truncates). The limits
+        // give 65535.5 at most, so the ticks stay within 0x0000...0xFFFF.
+        const uint16_t relativeHumidityTicks = limitedHumidity * TICKS_MAX / HUMIDITY_MAX_RH + ROUND_TO_NEAREST;
         const uint16_t temperatureTicks =
-                (temperature - TEMPERATURE_MIN_C) * TICKS_MAX / TEMPERATURE_RANGE_C + ROUND_TO_NEAREST;
+                (limitedTemperature - TEMPERATURE_MIN_C) * TICKS_MAX / TEMPERATURE_RANGE_C + ROUND_TO_NEAREST;
         // set provided relative humidity and temperature in command parameters
         // 2 bytes of data with most significant bit first!
         // 1 byte crc8 checksum
