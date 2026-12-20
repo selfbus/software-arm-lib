@@ -70,10 +70,10 @@ private:
      * @param temperatureTicks Temperature ticks. Convert to degrees celsius by
      * (175 * value / 65535) - 45
      *
-     * @param humidityTicks Humidity ticks. Convert to degrees celsius by (125 *
+     * @param humidityTicks Humidity ticks. Convert to %RH by (125 *
      * value / 65535) - 6
      *
-     * @return 0 on success, an error code otherwise
+     * @return true on success, false if the measurement failed or the CRC is wrong
      */
     bool measureHighPrecisionTicks(uint16_t &temperatureTicks, uint16_t &humidityTicks);
 
@@ -101,7 +101,9 @@ public:
 
     /**
      * Get relative humidity from SHT4x sensor
-     * @return the relative humidity in %RH as float
+     * @return the relative humidity in %RH as float, from 0 to 100. The sensor formula gives -6 ... 119 %RH; as
+     *         recommended by the data sheet (section 4.6) the driver limits lower values to 0 and higher values to
+     *         100. 0 also after a failed measurement.
      */
     float getHumidity() const;
 
@@ -118,9 +120,8 @@ public:
     bool measureHighPrecision();
 
     /**
-     * Gets the current dew point based on the current humidity and temperature
-     * @return the dew point in Deg C
-     * @warning not implemented
+     * Not implemented: does not calculate the dew point and always returns -1.0.
+     * @return always -1.0
      */
     float getDewPoint();
 

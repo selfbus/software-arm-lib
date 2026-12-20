@@ -58,6 +58,14 @@ namespace
     constexpr uint8_t TEMPERATURE_OFFSET = 0;
     constexpr uint8_t HUMIDITY_OFFSET = 3;
     constexpr uint8_t WORD_LENGTH = 2; //!< bytes of a value; its CRC-8 follows
+
+    // Humidity, SHT4x data sheet, section 4.6: RH = -6 + 125 * ticks / (2^16 - 1) %RH; values below 0 %RH and above
+    // 100 %RH are not physical
+    constexpr float HUMIDITY_AT_ZERO_TICKS_RH = -6.0f;
+    constexpr float HUMIDITY_RANGE_RH = 125.0f;
+    constexpr float TICKS_MAX = 65535.0f;
+    constexpr float HUMIDITY_MIN_RH = 0.0f;
+    constexpr float HUMIDITY_MAX_RH = 100.0f;
 } // namespace
 
 bool SHT4xClass::init()
@@ -113,7 +121,18 @@ float SHT4xClass::convertTicksToCelsius(const uint16_t ticks)
 
 float SHT4xClass::convertTicksToPercentRH(const uint16_t ticks)
 {
-    return static_cast<float>(ticks * 125.0f / 65535.0f - 6.0f);
+    const float humidity = ticks * HUMIDITY_RANGE_RH / TICKS_MAX + HUMIDITY_AT_ZERO_TICKS_RH;
+
+    // Limit the values that are not physical
+    if (humidity < HUMIDITY_MIN_RH)
+    {
+        return HUMIDITY_MIN_RH;
+    }
+    if (humidity > HUMIDITY_MAX_RH)
+    {
+        return HUMIDITY_MAX_RH;
+    }
+    return humidity;
 }
 
 float SHT4xClass::getHumidity() const

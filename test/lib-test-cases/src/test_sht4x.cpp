@@ -132,6 +132,33 @@ TEST_CASE("I2C SHT4x measureHighPrecision converts the ticks within the limits",
     REQUIRE(sensor.getTemperature() == Approx(25.f).margin(0.001));
 }
 
+TEST_CASE("I2C SHT4x measureHighPrecision limits the humidity to 0...100 %RH", "[i2c][sht4x]")
+{
+    struct Case
+    {
+        uint16_t humidityTicks;
+        float humidity;
+    };
+
+    // The formula gives -6 ... 119 %RH; values below 0 %RH and above 100 %RH are not physical, the data sheet
+    // (section 4.6) recommends to limit them to 0 %RH and 100 %RH.
+    const Case testCase = GENERATE(
+        // 0x0000 = -6 %RH
+        Case{0x0000, 0.f},
+        // 0x0800 = 2048 -> -2.094 %RH
+        Case{0x0800, 0.f},
+        // 0xE000 = 57344 -> 103.377 %RH
+        Case{0xE000, 100.f},
+        // 0xFFFF -> 119 %RH
+        Case{0xFFFF, 100.f});
+    CAPTURE(testCase.humidityTicks);
+
+    SHT4xClass sensor;
+    REQUIRE(measure(sensor, testCase.humidityTicks));
+    REQUIRE(sensor.getHumidity() == testCase.humidity);
+    REQUIRE(sensor.getTemperature() == Approx(25.f).margin(0.001));
+}
+
 TEST_CASE("I2C SHT4x measureHighPrecision with a wrong CRC fails and clears the values", "[i2c][sht4x]")
 {
     SHT4xClass sensor;
