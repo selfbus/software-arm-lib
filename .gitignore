@@ -39,6 +39,10 @@ Release*
 Flashstart*
 .settings
 
+# Build folder and downloaded tools of script/build-lpc.cmake
+build-lpc/
+.toolchain/
+
 # Gradle cache files
 .gradle
 

@@ -1,0 +1,30 @@
+# Pinned tool downloads for the build scripts of this repository.
+#
+# Purpose: one place for version, download URL, file name and SHA-256 of the tools that are downloaded when they
+# are not installed. script/build-lpc.cmake reads this file; it is meant to be read by other scripts as well
+# (for example a Bash install script).
+#
+# Format: one KEY=VALUE per line. Lines starting with # and empty lines are ignored. KEY consists of [A-Z0-9_].
+# The value is everything after the first '=' up to the end of the line. There is no variable substitution,
+# no quoting and no space around '='. Values must not contain square brackets or semicolons. A key must not
+# appear twice. The download URL of a file is <tool>_BASE_URL/<file name>. The file uses LF line endings,
+# a reader strips a trailing CR.
+#
+# Source of the hashes: Arm publishes them as <file name>.sha256asc next to the download. ninja-build publishes none
+# (neither in the release notes nor as digest of the release asset): the Ninja hashes are the SHA-256 of an own
+# download, the Windows one equals InstallerSha256 in the winget manifest of Ninja-build.Ninja (microsoft/winget-pkgs).
+# Change the version, the base URL, the file names and the hashes together.
+
+ARM_GNU_VERSION=14.2.rel1
+ARM_GNU_BASE_URL=https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel
+ARM_GNU_LINUX_X86_64_FILE=arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz
+ARM_GNU_LINUX_X86_64_SHA256=62a63b981fe391a9cbad7ef51b17e49aeaa3e7b0d029b36ca1e9c3b2a9b78823
+ARM_GNU_WINDOWS_X86_64_FILE=arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-arm-none-eabi.zip
+ARM_GNU_WINDOWS_X86_64_SHA256=f074615953f76036e9a51b87f6577fdb4ed8e77d3322a6f68214e92e7859888f
+
+NINJA_VERSION=1.12.1
+NINJA_BASE_URL=https://github.com/ninja-build/ninja/releases/download/v1.12.1
+NINJA_LINUX_X86_64_FILE=ninja-linux.zip
+NINJA_LINUX_X86_64_SHA256=6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255
+NINJA_WINDOWS_X86_64_FILE=ninja-win.zip
+NINJA_WINDOWS_X86_64_SHA256=f550fec705b6d6ff58f2db3c374c2277a37691678d6aba463adcbb129108467a

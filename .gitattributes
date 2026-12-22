@@ -1,1 +1,2 @@
 *.md -whitespace
+script/tool-pins.txt text eol=lf
