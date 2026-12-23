@@ -121,6 +121,16 @@ public:
 
 protected:
     /**
+     * @brief Tell whether the address table holds the individual address behind its 1 octet length.
+     *
+     * Only then setOwnAddress() writes and begin() reads the individual address in the address table
+     * while the address table is loading.
+     *
+     * @return true if the address table holds the individual address
+     */
+    [[nodiscard]] virtual bool ownAddressInAddrTable() const;
+
+    /**
      * Processes @ref APCI_PROPERTY_VALUE_READ_PDU,
      *           @ref APCI_PROPERTY_VALUE_WRITE_PDU,
      *           @ref APCI_PROPERTY_DESCRIPTION_READ_PDU telegrams.

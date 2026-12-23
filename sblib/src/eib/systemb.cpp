@@ -16,3 +16,9 @@ SYSTEMB::SYSTEMB() : SYSTEMB(new UserRamSYSTEMB(), new UserEepromSYSTEMB(), new 
 SYSTEMB::SYSTEMB(UserRamSYSTEMB* userRam, UserEepromSYSTEMB* userEeprom, ComObjectsSYSTEMB* comObjects, AddrTablesSYSTEMB* addrTables, PropertiesSYSTEMB* properties) :
     MASK0701(userRam, userEeprom, comObjects, addrTables, properties)
 {}
+
+bool SYSTEMB::ownAddressInAddrTable() const
+{
+    // 03_05_01 4.16.8.2.4 Table 78: 2 octets length, then the group addresses, no individual address
+    return (false);
+}

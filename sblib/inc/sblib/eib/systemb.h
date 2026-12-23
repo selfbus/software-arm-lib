@@ -34,6 +34,14 @@ public:
             PropertiesSYSTEMB* properties);
 
     uint16_t getMaskVersion() const override { return 0x7B0; }
+
+protected:
+    /**
+     * @brief The address table of SYSTEM B holds only group addresses.
+     *
+     * @return false
+     */
+    [[nodiscard]] bool ownAddressInAddrTable() const override;
 };
 
 #endif /* SBLIB_KNX_SYSTEMB_H_ */
