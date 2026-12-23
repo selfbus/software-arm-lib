@@ -152,7 +152,7 @@ public:
     /**
       * The total length of the received telegram in telegram[].
       */
-    volatile uint8_t telegramLen = 0;
+    volatile uint16_t telegramLen = 0;
 
 private:
     /**

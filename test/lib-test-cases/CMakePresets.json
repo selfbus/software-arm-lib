@@ -29,6 +29,18 @@
             }
         },
         {
+            "name": "x64_lf254",
+            "displayName": "x64 Target with L_Data_Extended frames",
+            "description": "x64 target with SBLIB_MAX_APDU_LENGTH 254, the telegram buffers hold extended frames",
+            "hidden": false,
+            "inherits": [
+                "x64"
+            ],
+            "cacheVariables": {
+                "SBLIB_MAX_APDU_LENGTH": "254"
+            }
+        },
+        {
             "name": "x86_logging",
             "displayName": "x86 logging Target",
             "description": "Most of logging enabled",
@@ -133,6 +145,30 @@
             ]
         },
         {
+            "name": "debug-x64-lf254",
+            "configurePreset": "x64_lf254",
+            "configuration": "Debug",
+            "displayName": "x64 Target with L_Data_Extended frames Debug Build",
+            "description": "Build x64 target with SBLIB_MAX_APDU_LENGTH 254 in Debug configuration",
+            "hidden": false,
+            "verbose": true,
+            "targets": [
+                "lib-test-cases_x64"
+            ]
+        },
+        {
+            "name": "release-x64-lf254",
+            "configurePreset": "x64_lf254",
+            "configuration": "Release",
+            "displayName": "x64 Target with L_Data_Extended frames Release Build",
+            "description": "Build x64 target with SBLIB_MAX_APDU_LENGTH 254 in Release configuration",
+            "hidden": false,
+            "verbose": true,
+            "targets": [
+                "lib-test-cases_x64"
+            ]
+        },
+        {
             "name": "debug-x86-logging",
             "configurePreset": "x86_logging",
             "configuration": "Debug",
@@ -186,6 +222,28 @@
             "configuration": "Debug",
             "displayName": "x64 Target Debug Test",
             "description": "Run tests for x64 target in Debug configuration",
+            "hidden": false,
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "test-debug-x64-lf254",
+            "configurePreset": "x64_lf254",
+            "configuration": "Debug",
+            "displayName": "x64 Target with L_Data_Extended frames Debug Test",
+            "description": "Run tests for x64 target with SBLIB_MAX_APDU_LENGTH 254 in Debug configuration",
+            "hidden": false,
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "test-release-x64-lf254",
+            "configurePreset": "x64_lf254",
+            "configuration": "Release",
+            "displayName": "x64 Target with L_Data_Extended frames Release Test",
+            "description": "Run tests for x64 target with SBLIB_MAX_APDU_LENGTH 254 in Release configuration",
             "hidden": false,
             "output": {
                 "outputOnFailure": true
