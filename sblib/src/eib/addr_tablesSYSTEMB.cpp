@@ -29,3 +29,14 @@ int AddrTablesSYSTEMB::indexOfAddr(const int addr)
 
     return -1;
 }
+
+uint16_t AddrTablesSYSTEMB::addrCount()
+{
+    // 03_05_01 4.16.8.2.4 Table 78: the group address table starts with a 2 octet length, high octet first
+    const uint8_t* table = addrTable();
+    if (table == nullptr)
+    {
+        return (0);
+    }
+    return (makeWord(table[0], table[1]));
+}

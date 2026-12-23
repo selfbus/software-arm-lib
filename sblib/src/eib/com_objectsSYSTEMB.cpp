@@ -19,6 +19,14 @@ namespace
 
     // 03_05_01 4.17.5.2.5 Table 82: each association has 2 octets TSAP, then 2 octets ASAP
     constexpr int ASSOC_ASAP_OFFSET = 2;
+    constexpr int ASSOC_TABLE_LENGTH_SIZE = 2;
+    constexpr int ASSOC_ASAP_SIZE = 2;
+    constexpr int ASSOCIATION_SIZE = ASSOC_ASAP_OFFSET + ASSOC_ASAP_SIZE;
+
+    // 03_05_01 4.16.8.2.4 Table 78: 2 octets length, then the group addresses, starting with TSAP 1
+    constexpr int ADDR_TABLE_LENGTH_SIZE = 2;
+    constexpr int GROUP_ADDRESS_SIZE = 2;
+    constexpr int FIRST_TSAP = 1;
 
     /**
      * @brief Read a 2 octet field of a System B table, high octet first.
@@ -129,6 +137,32 @@ void ComObjectsSYSTEMB::processGroupTelegram(const uint16_t addr, const int apci
             }
         }
     }
+}
+
+int ComObjectsSYSTEMB::firstObjectAddr(const int objno) const
+{
+    // 03_05_01 4.17.5.2.5: on transmission the first association of the ASAP gives the TSAP
+    const uint8_t* assocTab = bcu->addrTables->assocTable();
+    const uint8_t* addrTab = bcu->addrTables->addrTable();
+    if ((assocTab == nullptr) || (addrTab == nullptr))
+    {
+        return (0);
+    }
+
+    const int asap = objno + FIRST_ASAP;
+    const int addrCount = bcu->addrTables->addrCount();
+    const uint8_t* assocEnd = assocTab + ASSOC_TABLE_LENGTH_SIZE + readTableWord(assocTab) * ASSOCIATION_SIZE;
+    for (const uint8_t* entry = assocTab + ASSOC_TABLE_LENGTH_SIZE; entry < assocEnd; entry += ASSOCIATION_SIZE)
+    {
+        const int tsap = readTableWord(entry);
+        const bool isValidTsap = (tsap >= FIRST_TSAP) && (tsap <= addrCount);
+        if ((readTableWord(entry + ASSOC_ASAP_OFFSET) != asap) || !isValidTsap)
+        {
+            continue;
+        }
+        return (readTableWord(addrTab + ADDR_TABLE_LENGTH_SIZE + (tsap - FIRST_TSAP) * GROUP_ADDRESS_SIZE));
+    }
+    return (0);
 }
 
 uint8_t* ComObjectsSYSTEMB::objectConfigTable()

@@ -31,6 +31,15 @@ public:
      */
     int indexOfAddr(int addr) override;
 
+    /**
+     * @brief Number of group addresses, read from the 2 octet length of the address table.
+     *
+     * The address table of SYSTEM B holds only group addresses, no individual address.
+     *
+     * @return The number of group addresses, 0 without an address table.
+     */
+    uint16_t addrCount() override;
+
 private:
     SYSTEMB* bcu;
 };

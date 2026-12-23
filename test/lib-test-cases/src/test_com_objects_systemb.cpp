@@ -208,3 +208,45 @@ TEST_CASE("ComObjectsSYSTEMB updates the group object ASAP - 1 of an association
         CHECK(comObjects->objectRead(LAST_OBJECT) == 0);
     }
 }
+
+TEST_CASE("ComObjectsSYSTEMB sends on the group address of the first association of the ASAP", "[com_objects_systemb]")
+{
+    IAP_Init_Flash(ERASED_FLASH);
+    SystemBDevice device;
+    ComObjects* comObjects = device.bcu.comObjects;
+    constexpr int SENDING_OBJECT = FIRST_ASAP - 1;
+    constexpr uint16_t LISTENING_ASAP = FIRST_ASAP + 2;
+    constexpr int LISTENING_OBJECT = LISTENING_ASAP - 1;
+    constexpr uint16_t OTHER_ASAP = FIRST_ASAP + 1;
+    constexpr int OTHER_OBJECT = OTHER_ASAP - 1;
+
+    device.setObjects(FEW_OBJECTS);
+
+    SECTION("less than 256 group addresses")
+    {
+        constexpr uint16_t ADDRESS_COUNT = 3;
+        constexpr uint16_t SENDING_TSAP = FIRST_TSAP + 1;
+        constexpr uint16_t LAST_TSAP = ADDRESS_COUNT;
+        device.setAddresses(ADDRESS_COUNT);
+        device.setAssociations({{FIRST_TSAP, OTHER_ASAP},
+                                {SENDING_TSAP, FIRST_ASAP},
+                                {LAST_TSAP, FIRST_ASAP},
+                                {SENDING_TSAP, LISTENING_ASAP}});
+
+        comObjects->objectWrite(SENDING_OBJECT, FIRST_VALUE);
+        REQUIRE(comObjects->sendNextGroupTelegram());
+        CHECK(comObjects->objectRead(LISTENING_OBJECT) == FIRST_VALUE);
+        CHECK(comObjects->objectRead(OTHER_OBJECT) == 0);
+    }
+
+    SECTION("256 and more group addresses")
+    {
+        constexpr uint16_t ADDRESS_COUNT = 300;
+        device.setAddresses(ADDRESS_COUNT);
+        device.setAssociations({{ADDRESS_COUNT, FIRST_ASAP}, {ADDRESS_COUNT, LISTENING_ASAP}});
+
+        comObjects->objectWrite(SENDING_OBJECT, FIRST_VALUE);
+        REQUIRE(comObjects->sendNextGroupTelegram());
+        CHECK(comObjects->objectRead(LISTENING_OBJECT) == FIRST_VALUE);
+    }
+}
