@@ -75,9 +75,9 @@ BcuBase* setup()
 
 #if !defined(HELIOS_0705) && !defined(VALLOX_07B0)
     bcu.setMemMapper(&memMapper);
-    // if (memMapper.addRange(0x4A00, 0x400) != MEM_MAPPER_SUCCESS)
-    // if (memMapper.addRange(0x4B00, 0x100) != MEM_MAPPER_SUCCESS) // just for testing
-    if (memMapper.addRange(0x4B00, 0x300) != MEM_MAPPER_SUCCESS)
+    // if (memMapper.addRange(0x4A00, 0x400) != MemMapper::Error::Success)
+    // if (memMapper.addRange(0x4B00, 0x100) != MemMapper::Error::Success) // just for testing
+    if (memMapper.addRange(0x4B00, 0x300) != MemMapper::Error::Success)
     {
         fatalError();
     }
