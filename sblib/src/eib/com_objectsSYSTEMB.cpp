@@ -13,6 +13,13 @@
 
 namespace
 {
+    // 03_05_01 4.18.6.2.4.1.1 Table 86: 2 octets length, then the descriptors, starting with ASAP 1
+    constexpr int OBJECT_TABLE_LENGTH_SIZE = 2;
+    constexpr int FIRST_ASAP = 1;
+
+    // 03_05_01 4.17.5.2.5 Table 82: each association has 2 octets TSAP, then 2 octets ASAP
+    constexpr int ASSOC_ASAP_OFFSET = 2;
+
     /**
      * @brief Read a 2 octet field of a System B table, high octet first.
      */
@@ -52,7 +59,7 @@ int ComObjectsSYSTEMB::objectSize(const int objno)
 uint8_t* ComObjectsSYSTEMB::objectValuePtr(const int objno)
 {
     int ramAddr = bcu->userRam->startAddr() + 2;
-    for (int i = 1; i < objno; i++)
+    for (int i = 0; i < objno; i++)
         ramAddr += objectSize(i);
     return ((BcuDefault*)bcu)->userMemoryPtr(ramAddr);
 }
@@ -79,6 +86,7 @@ void ComObjectsSYSTEMB::processGroupTelegram(const uint16_t addr, const int apci
     // Spec: Resources 4.11.4 Group Object Association Table - Realization Type 6
     //
     const ComConfig* configTab = &objectConfig(0);
+    const int numObjs = objectCount();
     const uint8_t* assocTab = bcu->addrTables->assocTable();
     const int endAssoc = 2 + makeWord(assocTab[0], assocTab[1]) * 4; // length field has 2 octets and each entry has 4 octets on SYSTEM B
 
@@ -95,8 +103,12 @@ void ComObjectsSYSTEMB::processGroupTelegram(const uint16_t addr, const int apci
         int gadest = makeWord(assocTab[idx], assocTab[idx + 1]); // get destination group address index
         if (gapos == gadest) // We found an association for our addr
         {
-            // Get the com-object number from the assoc table
-            const int objno = makeWord(assocTab[idx + 2], assocTab[idx + 3]);
+            // The association holds the ASAP, which starts at 1, the object number of the application starts at 0
+            const int objno = readTableWord(assocTab + idx + ASSOC_ASAP_OFFSET) - FIRST_ASAP;
+            if ((objno < 0) || (objno >= numObjs))
+            {
+                continue; // ASAP not in the group object table
+            }
             if (objno == trg_objno)
                 continue; // no update of the object triggered by the app
 
@@ -136,5 +148,6 @@ uint8_t* ComObjectsSYSTEMB::objectFlagsTable()
 
 inline const ComConfig& ComObjectsSYSTEMB::objectConfig(const int objno)
 {
-    return (*(const ComConfigSYSTEMB*) (objectConfigTable() + 2 + (objno - 1) * sizeof(ComConfigSYSTEMB))).baseConfig;
+    const uint8_t* descriptor = objectConfigTable() + OBJECT_TABLE_LENGTH_SIZE + objno * sizeof(ComConfigSYSTEMB);
+    return (reinterpret_cast<const ComConfigSYSTEMB*>(descriptor)->baseConfig);
 }
