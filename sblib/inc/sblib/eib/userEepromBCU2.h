@@ -3,6 +3,7 @@
 
 #include "sblib/eib/userEepromBCU1.h"
 #include "sblib/eib/serial_number.h"
+#include "sblib/utils.h"
 
 /**
  * The BCU 2 user EEPROM
@@ -47,11 +48,61 @@ public:
     [[nodiscard]] virtual uint8_t& padding2() const { return directAccess_8(padding2Offset); }
     [[nodiscard]] virtual uint8_t* orderInfo() const { return &directAccess_8(orderInfoOffset); }
 
+    /// Setters of the BCU2 fields, see the setters of @ref UserEeprom. The 16 bit fields are written low byte first,
+    /// like their getters read them.
+    void setAppType(const uint8_t value) { setField8(appTypeOffset, value); }
+    void setLoadState(const uint32_t objectIdx, const uint8_t value) { setField8(loadStateOffset + objectIdx, value); }
+    void setCommsTabAddr(const uint16_t value) { setField16(commsTabAddrOffset, value); }
+    void setCommsSeg0Addr(const uint16_t value) { setField16(commsSeg0AddrOffset, value); }
+    void setCommsSeg1Addr(const uint16_t value) { setField16(commsSeg1AddrOffset, value); }
+    void setEibObjAddr(const uint16_t value) { setField16(eibObjAddrOffset, value); }
+    void setEibObjCount(const uint8_t value) { setField8(eibObjCountOffset, value); }
+    void setOrderInfo(const uint32_t index, const uint8_t value) { setField8(orderInfoOffset + index, value); }
+
+    /// Virtual like their getters, @ref UserEepromSYSTEMB keeps the table addresses at other offsets
+    virtual void setAddrTabAddr(const uint16_t value) { setField16(addrTabAddrOffset, value); }
+    virtual void setAssocTabAddr(const uint16_t value) { setField16(assocTabAddrOffset, value); }
+
+    /**
+     * @brief Set the whole serial number.
+     * @param src    Source buffer with @p count bytes
+     * @param count  Length of @p src, must be @ref serialSize(), otherwise @ref fatalError() is called
+     */
+    void setSerial(const uint8_t* src, const uint32_t count)
+    {
+        if (count != serialSize())
+        {
+            fatalError();
+        }
+        setField(serialOffset, src, count);
+    }
+
+    /**
+     * @brief Set the first @p count bytes of the hardware type (order).
+     * @param src    Source buffer with @p count bytes
+     * @param count  Number of bytes, at most @ref orderSize(), otherwise @ref fatalError() is called
+     */
+    void setOrder(const uint8_t* src, const uint32_t count)
+    {
+        if (count > orderSize())
+        {
+            fatalError();
+        }
+        setField(orderOffset, src, count);
+    }
+
 protected:
     // BCU2 has no variable EEPROM start or size, so make this constructor protected
     UserEepromBCU2(const uint32_t start, const uint32_t size, const uint32_t flashSize)
        :
         UserEepromBCU1(start, size, flashSize) {}
+
+    /// Writes a 16 bit field at @p offset from the start of the user EEPROM, low byte first
+    void setField16(const uint32_t offset, const uint16_t value)
+    {
+        const uint8_t bytes[] = {static_cast<uint8_t>(lowByte(value)), static_cast<uint8_t>(highByte(value))};
+        setField(offset, bytes, sizeof(bytes));
+    }
 
 private:
     ///\todo refactor PropertiesBCU2, so that it doesn't need to access private members of UserEepromBCU2,

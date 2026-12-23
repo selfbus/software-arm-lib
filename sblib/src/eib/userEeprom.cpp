@@ -135,6 +135,22 @@ uint16_t& UserEeprom::directAccess_16(const uint32_t index) const
     return reinterpret_cast<uint16_t&>(directAccess_8(index));
 }
 
+void UserEeprom::setField(const uint32_t offset, const uint8_t* src, const uint32_t count)
+{
+    if (!write(startAddr() + offset, src, count))
+    {
+        fatalError();
+    }
+}
+
+void UserEeprom::setField8(const uint32_t offset, const uint8_t value)
+{
+    if (!setUInt8(startAddr() + offset, value))
+    {
+        fatalError();
+    }
+}
+
 uint8_t& UserEeprom::operator[](uint32_t address) const
 {
     normalizeAddress(&address);

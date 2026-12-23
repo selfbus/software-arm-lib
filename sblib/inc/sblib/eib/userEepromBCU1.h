@@ -2,6 +2,7 @@
 #define SBLIB_KNX_USEREEPROM_BCU1_H_
 
 #include <sblib/eib/userEeprom.h>
+#include <sblib/bits.h>
 
 
 /**
@@ -49,6 +50,21 @@ public:
     [[nodiscard]] uint8_t* addrTab() const override { return &directAccess_8(addrTabOffset); }
     [[nodiscard]] virtual uint8_t* user230bytesStart() const { return &directAccess_8(user230bytesStartOffset); }
     [[nodiscard]] virtual uint8_t& checksum() const { return directAccess_8(checksumOffset); }
+
+    void setAppPeiType(const uint8_t value) override { setField8(appPeiTypeOffset, value); }
+    void setManufacturerH(const uint8_t value) override { setField8(manufacturerHOffset, value); }
+    void setManufacturerL(const uint8_t value) override { setField8(manufacturerLOffset, value); }
+    void setDeviceTypeH(const uint8_t value) override { setField8(deviceTypeHOffset, value); }
+    void setDeviceTypeL(const uint8_t value) override { setField8(deviceTypeLOffset, value); }
+    void setVersion(const uint8_t value) override { setField8(versionOffset, value); }
+    void setPortADDR(const uint8_t value) override { setField8(portADDROffset, value); }
+    void setRunError(const uint8_t value) override { setField8(runErrorOffset, value); }
+
+    void setOwnAddressInAddrTable(const uint16_t value) override
+    {
+        const uint8_t address[] = {static_cast<uint8_t>(highByte(value)), static_cast<uint8_t>(lowByte(value))};
+        setField(addrTabOffset, address, sizeof(address));
+    }
 
 protected:
     // BCU1 has no variable EEPROM start or size, so make this constructor protected
