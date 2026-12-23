@@ -9,7 +9,10 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/prot_network_layer.cpp
         src/prot_parameter.cpp
         src/prot_physical_address.cpp
+        src/test_addr_tables_systemb.cpp
+        src/test_bcu2.cpp
         src/test_bootloader_commands.cpp
+        src/test_com_objects_systemb.cpp
         src/test_datapoint_types.cpp
         src/test_digital_pin.cpp
         src/test_eeprom.cpp
@@ -27,6 +30,7 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/test_prot_apci.cpp
         src/test_prot_app_program.cpp
         src/test_prot_tlayer4.cpp
+        src/test_properties_systemb.cpp
         src/timeout_test.cpp
         src/test_hashing_testcases.h
         src/knx/test_memory.h

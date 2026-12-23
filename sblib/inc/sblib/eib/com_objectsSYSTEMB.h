@@ -44,9 +44,25 @@ public:
     inline const ComConfig& objectConfig(int objno) override;
 
 protected:
+    /**
+     * @brief Number of group objects, read from the 2 octet length of the group object table.
+     *
+     * @return The number of group objects, 0 without a group object table.
+     */
+    int objectCount() override;
+
     int objectSize(int objno) override;
     uint8_t* objectValuePtr(int objno) override;
     void processGroupTelegram(uint16_t addr, int apci, uint8_t* tel, int trg_objno) override;
+
+    /**
+     * @brief Group address of the first association of the group object, in the table layout of SYSTEM B.
+     *
+     * @param objno - the number of the group object, ASAP - 1
+     * @return The group address, or 0 if none found.
+     */
+    int firstObjectAddr(int objno) const override;
+
     uint8_t* objectConfigTable() override;
     uint8_t* objectFlagsTable() override;
 };

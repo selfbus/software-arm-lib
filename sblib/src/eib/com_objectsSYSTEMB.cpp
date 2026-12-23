@@ -11,6 +11,43 @@
 #include <sblib/bits.h>
 #include <sblib/eib/typesSYSTEMB.h>
 
+namespace
+{
+    // 03_05_01 4.18.6.2.4.1.1 Table 86: 2 octets length, then the descriptors, starting with ASAP 1
+    constexpr int OBJECT_TABLE_LENGTH_SIZE = 2;
+    constexpr int FIRST_ASAP = 1;
+
+    // 03_05_01 4.17.5.2.5 Table 82: each association has 2 octets TSAP, then 2 octets ASAP
+    constexpr int ASSOC_ASAP_OFFSET = 2;
+    constexpr int ASSOC_TABLE_LENGTH_SIZE = 2;
+    constexpr int ASSOC_ASAP_SIZE = 2;
+    constexpr int ASSOCIATION_SIZE = ASSOC_ASAP_OFFSET + ASSOC_ASAP_SIZE;
+
+    // 03_05_01 4.16.8.2.4 Table 78: 2 octets length, then the group addresses, starting with TSAP 1
+    constexpr int ADDR_TABLE_LENGTH_SIZE = 2;
+    constexpr int GROUP_ADDRESS_SIZE = 2;
+    constexpr int FIRST_TSAP = 1;
+
+    /**
+     * @brief Read a 2 octet field of a System B table, high octet first.
+     */
+    uint16_t readTableWord(const uint8_t* field)
+    {
+        return (makeWord(field[0], field[1]));
+    }
+} // namespace
+
+int ComObjectsSYSTEMB::objectCount()
+{
+    // 03_05_01 4.18.6.2.4.1.1 Table 86: the group object table starts with a 2 octet length
+    const uint8_t* configTable = objectConfigTable();
+    if (configTable == nullptr)
+    {
+        return (0);
+    }
+    return (readTableWord(configTable));
+}
+
 int ComObjectsSYSTEMB::objectSize(const int objno)
 {
     // KNX spec v2.1 3/5/1 p. 178 (section 4.12.5.2.4.1.4)
@@ -30,7 +67,7 @@ int ComObjectsSYSTEMB::objectSize(const int objno)
 uint8_t* ComObjectsSYSTEMB::objectValuePtr(const int objno)
 {
     int ramAddr = bcu->userRam->startAddr() + 2;
-    for (int i = 1; i < objno; i++)
+    for (int i = 0; i < objno; i++)
         ramAddr += objectSize(i);
     return ((BcuDefault*)bcu)->userMemoryPtr(ramAddr);
 }
@@ -57,6 +94,7 @@ void ComObjectsSYSTEMB::processGroupTelegram(const uint16_t addr, const int apci
     // Spec: Resources 4.11.4 Group Object Association Table - Realization Type 6
     //
     const ComConfig* configTab = &objectConfig(0);
+    const int numObjs = objectCount();
     const uint8_t* assocTab = bcu->addrTables->assocTable();
     const int endAssoc = 2 + makeWord(assocTab[0], assocTab[1]) * 4; // length field has 2 octets and each entry has 4 octets on SYSTEM B
 
@@ -73,8 +111,12 @@ void ComObjectsSYSTEMB::processGroupTelegram(const uint16_t addr, const int apci
         int gadest = makeWord(assocTab[idx], assocTab[idx + 1]); // get destination group address index
         if (gapos == gadest) // We found an association for our addr
         {
-            // Get the com-object number from the assoc table
-            const int objno = makeWord(assocTab[idx + 2], assocTab[idx + 3]);
+            // The association holds the ASAP, which starts at 1, the object number of the application starts at 0
+            const int objno = readTableWord(assocTab + idx + ASSOC_ASAP_OFFSET) - FIRST_ASAP;
+            if ((objno < 0) || (objno >= numObjs))
+            {
+                continue; // ASAP not in the group object table
+            }
             if (objno == trg_objno)
                 continue; // no update of the object triggered by the app
 
@@ -97,6 +139,32 @@ void ComObjectsSYSTEMB::processGroupTelegram(const uint16_t addr, const int apci
     }
 }
 
+int ComObjectsSYSTEMB::firstObjectAddr(const int objno) const
+{
+    // 03_05_01 4.17.5.2.5: on transmission the first association of the ASAP gives the TSAP
+    const uint8_t* assocTab = bcu->addrTables->assocTable();
+    const uint8_t* addrTab = bcu->addrTables->addrTable();
+    if ((assocTab == nullptr) || (addrTab == nullptr))
+    {
+        return (0);
+    }
+
+    const int asap = objno + FIRST_ASAP;
+    const int addrCount = bcu->addrTables->addrCount();
+    const uint8_t* assocEnd = assocTab + ASSOC_TABLE_LENGTH_SIZE + readTableWord(assocTab) * ASSOCIATION_SIZE;
+    for (const uint8_t* entry = assocTab + ASSOC_TABLE_LENGTH_SIZE; entry < assocEnd; entry += ASSOCIATION_SIZE)
+    {
+        const int tsap = readTableWord(entry);
+        const bool isValidTsap = (tsap >= FIRST_TSAP) && (tsap <= addrCount);
+        if ((readTableWord(entry + ASSOC_ASAP_OFFSET) != asap) || !isValidTsap)
+        {
+            continue;
+        }
+        return (readTableWord(addrTab + ADDR_TABLE_LENGTH_SIZE + (tsap - FIRST_TSAP) * GROUP_ADDRESS_SIZE));
+    }
+    return (0);
+}
+
 uint8_t* ComObjectsSYSTEMB::objectConfigTable()
 {
     const uint8_t* addr = (uint8_t*) &((SYSTEMB*)bcu)->userEeprom->commsTabAddr();
@@ -114,5 +182,6 @@ uint8_t* ComObjectsSYSTEMB::objectFlagsTable()
 
 inline const ComConfig& ComObjectsSYSTEMB::objectConfig(const int objno)
 {
-    return (*(const ComConfigSYSTEMB*) (objectConfigTable() + 2 + (objno - 1) * sizeof(ComConfigSYSTEMB))).baseConfig;
+    const uint8_t* descriptor = objectConfigTable() + OBJECT_TABLE_LENGTH_SIZE + objno * sizeof(ComConfigSYSTEMB);
+    return (reinterpret_cast<const ComConfigSYSTEMB*>(descriptor)->baseConfig);
 }
