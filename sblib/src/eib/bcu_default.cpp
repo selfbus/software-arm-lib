@@ -461,25 +461,46 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
 
         case APCI_MEMORY_READ_PDU:
         case APCI_MEMORY_WRITE_PDU:
-            count = telegram[7] & 0x0f;                   // number of data bytes
-            address = makeWord(telegram[8], telegram[9]); // address of the data block
+            count = apciMemoryNumber(telegram);    // number of data bytes, 6 bit (KNX 03_03_07 3.5.3, 3.5.4)
+            address = apciMemoryAddress(telegram); // address of the data block
 
             if (apciCmd == APCI_MEMORY_WRITE_PDU)
             {
-                if (processApciMemoryWritePDU(address, &telegram[10], count))
+                if (telLength != APCI_MEMORY_DATA_OFFSET + count + LPDU_CHECKSUM_LENGTH)
                 {
-                    ///\todo dirty workaround, should be done in subclasses BCU1, MASKVERSION701, MASKVERSION705...
-                    if ((getMaskVersion() > 0x1F) && (userRam->deviceControl() & DEVCTRL_MEM_AUTO_RESPONSE))
-                    {
-                        // autorespond only on successful write
-                        apciCmd = APCI_MEMORY_READ_PDU;
-                    }
+                    // number does not match the received data octets, ignore the telegram
+                    return (false);
                 }
+
+                const bool written = processApciMemoryWritePDU(address, apciMemoryData(telegram), count);
+                // after the write: the written data can switch the Verify Mode in Device Control
+                ///\todo dirty workaround, should be done in subclasses BCU1, MASKVERSION701, MASKVERSION705...
+                const bool verifyMode =
+                        (getMaskVersion() > 0x1F) && (userRam->deviceControl() & DEVCTRL_MEM_AUTO_RESPONSE);
+                if (!verifyMode)
+                {
+                    return (false);
+                }
+
+                if (!written)
+                {
+                    // failed write, respond with number 0
+                    count = 0;
+                }
+
+                // Verify Mode: respond with the written data
+                apciCmd = APCI_MEMORY_READ_PDU;
             }
 
             if (apciCmd == APCI_MEMORY_READ_PDU)
             {
-                if (!processApciMemoryReadPDU(address, &sendBuffer[10], count))
+                if (count > APCI_MEMORY_MAX_NUMBER)
+                {
+                    // does not fit into the response, respond with number 0
+                    count = 0;
+                }
+
+                if (!processApciMemoryReadPDU(address, apciMemoryData(sendBuffer), count))
                 {
                     // address space unreachable, need to respond with count 0
                     count = 0;
@@ -488,8 +509,7 @@ bool BcuDefault::processApci(ApciCommand apciCmd, unsigned char* telegram, const
                 // send a APCI_MEMORY_RESPONSE_PDU response
                 sendBuffer[5] = 0x60 + count + 3; // routing count in high nibble + response length in low nibble
                 setApciCommand(sendBuffer, APCI_MEMORY_RESPONSE_PDU, count);
-                sendBuffer[8] = HIGH_BYTE(address);
-                sendBuffer[9] = lowByte(address);
+                setApciMemoryAddress(sendBuffer, address);
                 return (true);
             }
             break;

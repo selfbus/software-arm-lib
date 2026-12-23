@@ -68,7 +68,7 @@ void telegramPreparation(BcuDefault* testBcu, Telegram* tel, uint16_t telCount)
 
         // check for APCI_MEMORY_READ_PDU, APCI_MEMORY_RESPONSE_PDU, APCI_MEMORY_WRITE_PDU
         uint16_t shortApci = makeWord(tel->bytes[6], tel->bytes[7]);
-        shortApci &= 0x3f0;  // only bits 0 and 1 of bytes[6] and bits 4-7 of bytes[7]
+        shortApci &= APCI_GROUP_MASK; // APCI bits only, the rest of the low byte is the 6 bit number
 
         bool isMemoryRead = (tel->type == TEL_RX) && (shortApci == 0x200);
         bool isMemoryWrite = (tel->type == TEL_RX) && (shortApci == 0x280);

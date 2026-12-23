@@ -9,6 +9,7 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/prot_network_layer.cpp
         src/prot_parameter.cpp
         src/prot_physical_address.cpp
+        src/test_apci.cpp
         src/test_bootloader_commands.cpp
         src/test_datapoint_types.cpp
         src/test_digital_pin.cpp

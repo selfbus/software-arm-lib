@@ -24,6 +24,7 @@
 
 #include <cstdint>
 
+constexpr uint8_t LPDU_CHECKSUM_LENGTH = 1;            //!< Check octet at the end of a frame
 
 /**
  * Default physical address 15.15.255
