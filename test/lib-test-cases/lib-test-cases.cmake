@@ -30,6 +30,7 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/test_prot_apci.cpp
         src/test_prot_app_program.cpp
         src/test_prot_tlayer4.cpp
+        src/test_properties_systemb.cpp
         src/timeout_test.cpp
         src/test_hashing_testcases.h
         src/knx/test_memory.h
