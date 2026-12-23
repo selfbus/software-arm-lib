@@ -85,6 +85,12 @@ public:
     uint8_t* userRamData = nullptr;
 
 protected:
+    /**
+     * @copydoc Memory::writeBlock
+     * @note Writes through @ref cpyToUserRam, so the status byte goes to @ref _status like there.
+     */
+    [[nodiscard]] bool writeBlock(uint32_t address, const uint8_t* src, uint32_t count) override;
+
     [[nodiscard]] virtual uint32_t statusOffset() const = 0;
     [[nodiscard]] virtual uint32_t runStateOffset() const = 0;
 

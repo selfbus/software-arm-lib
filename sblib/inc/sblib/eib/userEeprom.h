@@ -127,6 +127,12 @@ protected:
     [[nodiscard]] uint8_t* findValidPage() const;
 
     /**
+     * @copydoc Memory::writeBlock
+     * @note Doesn't mark the user EEPROM as modified, the caller does it with @ref modified.
+     */
+    [[nodiscard]] bool writeBlock(uint32_t address, const uint8_t* src, uint32_t count) override;
+
+    /**
      * @brief Access the internal @ref userEepromData array directly by raw index, without
      *        any @ref startAddress offset subtraction.
      *

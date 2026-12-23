@@ -158,6 +158,13 @@ uint8_t UserEeprom::getUInt8(uint32_t address) const
     return userEepromData[address];
 }
 
+bool UserEeprom::writeBlock(uint32_t address, const uint8_t* src, const uint32_t count)
+{
+    normalizeAddress(&address);
+    memcpy(userEepromData + address, src, count);
+    return true;
+}
+
 uint16_t UserEeprom::getUInt16(uint32_t address) const
 {
     normalizeAddress(&address);

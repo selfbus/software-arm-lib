@@ -33,6 +33,22 @@ public:
     [[nodiscard]] uint8_t getUInt8([[maybe_unused]] uint32_t address) const override { return 0;}
     [[nodiscard]] uint16_t getUInt16([[maybe_unused]] uint32_t address) const override { return 0;}
 
+    uint32_t writeBlockCalls = 0;    //!< number of calls of writeBlock()
+    uint32_t lastWriteAddress = 0;   //!< address of the last call of writeBlock()
+    uint32_t lastWriteCount = 0;     //!< count of the last call of writeBlock()
+    uint8_t lastWriteFirstByte = 0;  //!< first byte of the last call of writeBlock()
+
+protected:
+    // Records the call, so the tests see what Memory::write passes on
+    [[nodiscard]] bool writeBlock(const uint32_t address, const uint8_t* src, const uint32_t count) override
+    {
+        writeBlockCalls++;
+        lastWriteAddress = address;
+        lastWriteCount = count;
+        lastWriteFirstByte = src[0];
+        return true;
+    }
+
 private:
     mutable uint8_t dummyByte = 0;
 };

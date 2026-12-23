@@ -106,6 +106,12 @@ void UserRam::cpyFromUserRam(uint32_t address, unsigned char* buffer, uint32_t c
     }
 }
 
+bool UserRam::writeBlock(const uint32_t address, const uint8_t* src, const uint32_t count)
+{
+    cpyToUserRam(address, src, count);
+    return true;
+}
+
 void UserRam::setUserRamStart(const uint32_t& newRamStart)
 {
     startAddress = newRamStart;
