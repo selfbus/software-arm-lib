@@ -10,6 +10,7 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/prot_parameter.cpp
         src/prot_physical_address.cpp
         src/test_bootloader_commands.cpp
+        src/test_com_objects_systemb.cpp
         src/test_datapoint_types.cpp
         src/test_digital_pin.cpp
         src/test_eeprom.cpp

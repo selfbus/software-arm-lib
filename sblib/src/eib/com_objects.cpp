@@ -313,7 +313,7 @@ void ComObjects::_objectWriteBytes(const int objno, const uint8_t* value, const 
     addObjectFlags(objno, flags);
 }
 
-inline int ComObjects::objectCount()
+int ComObjects::objectCount()
 {
     // The first byte of the config table contains the number of com-objects
     return *objectConfigTable();

@@ -11,6 +11,28 @@
 #include <sblib/bits.h>
 #include <sblib/eib/typesSYSTEMB.h>
 
+namespace
+{
+    /**
+     * @brief Read a 2 octet field of a System B table, high octet first.
+     */
+    uint16_t readTableWord(const uint8_t* field)
+    {
+        return (makeWord(field[0], field[1]));
+    }
+} // namespace
+
+int ComObjectsSYSTEMB::objectCount()
+{
+    // 03_05_01 4.18.6.2.4.1.1 Table 86: the group object table starts with a 2 octet length
+    const uint8_t* configTable = objectConfigTable();
+    if (configTable == nullptr)
+    {
+        return (0);
+    }
+    return (readTableWord(configTable));
+}
+
 int ComObjectsSYSTEMB::objectSize(const int objno)
 {
     // KNX spec v2.1 3/5/1 p. 178 (section 4.12.5.2.4.1.4)
