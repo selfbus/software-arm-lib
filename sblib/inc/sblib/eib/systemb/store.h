@@ -30,9 +30,9 @@
  * @brief Non-volatile memory of a System B device: head, allocation range and persistence.
  * @details The store keeps its octets in a RAM mirror of @ref SystemBLayout::size octets, which starts at the address
  *          @ref SystemBLayout::start. It knows the layout of the head (load states, table addresses, MCBs, segment
- *          sizes, error codes, keys). Every write goes through the @ref SystemBPersist, @ref flush saves the
- *          mirror. Addresses are absolute, like the addresses of the Memory services. The store knows no BCU and
- *          no bus.
+ *          sizes, error codes, keys) and finds free space in the allocation range. Every write goes through the
+ *          @ref SystemBPersist, @ref flush saves the mirror. Addresses are absolute, like the addresses of the
+ *          Memory services. The store knows no BCU and no bus.
  */
 class SystemBStore final
 {
@@ -63,6 +63,34 @@ public:
     [[nodiscard]] uint32_t allocationSize(uint32_t tableIdx) const;
     /// Sets the size of the allocated segment, false if @p tableIdx is invalid or the write is rejected
     bool setAllocationSize(uint32_t tableIdx, uint32_t size);
+
+    /**
+     * @brief Upper end of the segments of the tables in use (address and allocationSize() != 0), at least
+     *        SystemBLayout::allocationStart.
+     * @param exceptIdx  table whose segment is not counted, a value >= TABLE_COUNT ignores none
+     * @return the first address behind the topmost segment
+     */
+    [[nodiscard]] uint32_t allocatedEnd(uint32_t exceptIdx) const;
+
+    /**
+     * @brief Start of the lowest segment of another table at or above @p address, size 0 segments are not counted.
+     * @param exceptIdx  table to ignore, a value >= TABLE_COUNT ignores none
+     * @return the start address or SystemBLayout::allocationEnd if there is none
+     */
+    [[nodiscard]] uint32_t nextSegmentStart(uint32_t address, uint32_t exceptIdx) const;
+
+    /**
+     * @brief Lowest address in the allocation range where a segment of @p size octets fits between the segments of
+     *        the other tables.
+     * @details Only segments inside the allocation range are candidates and limits, the segment of the table
+     *          @p tableIdx is free. The result is never below SystemBLayout::allocationStart, and a candidate fits
+     *          only if the segment ends at SystemBLayout::allocationEnd at the latest.
+     * @param tableIdx  table whose segment is free, a value >= TABLE_COUNT frees none
+     * @param size      size of the segment in octets
+     * @return the address, or allocatedEnd() if there is no gap that is large enough; the caller checks this one
+     *         against SystemBLayout::allocationEnd
+     */
+    [[nodiscard]] uint32_t lowestFreeAddress(uint32_t tableIdx, uint32_t size) const;
 
     /// Number of elements of the MCB of the table, 0 if @p tableIdx is invalid
     [[nodiscard]] uint32_t mcbElements(uint32_t tableIdx) const;
@@ -149,6 +177,8 @@ private:
     bool writeBigEndian(uint32_t offset, uint32_t value, uint32_t length);
     /// Writes @p count octets at the offset @p offset through the persist, the range is checked by the caller
     bool writeOffset(uint32_t offset, const uint8_t* src, uint32_t count);
+    /// @return true if a candidate address for a segment of @p size octets of the table @p tableIdx is free
+    [[nodiscard]] bool segmentFits(uint32_t tableIdx, uint32_t size, uint32_t candidate) const;
 
     const SystemBLayout& layout;
     uint8_t* const mirror;

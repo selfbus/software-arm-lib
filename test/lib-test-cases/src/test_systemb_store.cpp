@@ -182,6 +182,54 @@ TEST_CASE("SystemBStore keeps the segment sizes big endian", "[systemb][store]")
     CHECK(f.store.allocationSize(TABLE_COUNT) == 0);
 }
 
+TEST_CASE("SystemBStore finds the lowest free address in the allocation range", "[systemb][store]")
+{
+    constexpr uint32_t ALLOCATION_RANGE = ALLOCATION_END - ALLOCATION_START;
+    constexpr uint32_t SEGMENT_SIZE = 0x20;
+    constexpr uint32_t NO_TABLE = TABLE_COUNT;
+    StoreFixture f;
+
+    SECTION("an empty range starts at its start")
+    {
+        CHECK(f.store.lowestFreeAddress(0, SEGMENT_SIZE) == ALLOCATION_START);
+        CHECK(f.store.lowestFreeAddress(0, ALLOCATION_RANGE) == ALLOCATION_START);
+        CHECK(f.store.allocatedEnd(NO_TABLE) == ALLOCATION_START);
+    }
+
+    SECTION("a gap between two segments is found")
+    {
+        // table 0 at the start, table 1 two segment sizes behind it: the gap holds one segment
+        REQUIRE(f.store.setTableAddr(0, ALLOCATION_START));
+        REQUIRE(f.store.setAllocationSize(0, SEGMENT_SIZE));
+        REQUIRE(f.store.setTableAddr(1, ALLOCATION_START + 2 * SEGMENT_SIZE));
+        REQUIRE(f.store.setAllocationSize(1, SEGMENT_SIZE));
+
+        CHECK(f.store.lowestFreeAddress(2, SEGMENT_SIZE) == ALLOCATION_START + SEGMENT_SIZE);
+        CHECK(f.store.lowestFreeAddress(2, SEGMENT_SIZE + 1) == ALLOCATION_START + 3 * SEGMENT_SIZE);
+        CHECK(f.store.nextSegmentStart(ALLOCATION_START + 1, NO_TABLE) == ALLOCATION_START + 2 * SEGMENT_SIZE);
+        CHECK(f.store.allocatedEnd(NO_TABLE) == ALLOCATION_START + 3 * SEGMENT_SIZE);
+        CHECK(f.store.allocatedEnd(1) == ALLOCATION_START + SEGMENT_SIZE);
+    }
+
+    SECTION("the own segment of the table is free")
+    {
+        REQUIRE(f.store.setTableAddr(0, ALLOCATION_START));
+        REQUIRE(f.store.setAllocationSize(0, SEGMENT_SIZE));
+
+        CHECK(f.store.lowestFreeAddress(0, SEGMENT_SIZE) == ALLOCATION_START);
+        CHECK(f.store.lowestFreeAddress(1, SEGMENT_SIZE) == ALLOCATION_START + SEGMENT_SIZE);
+    }
+
+    SECTION("a full range has no free address inside it")
+    {
+        REQUIRE(f.store.setTableAddr(0, ALLOCATION_START));
+        REQUIRE(f.store.setAllocationSize(0, ALLOCATION_RANGE));
+
+        CHECK(f.store.lowestFreeAddress(1, 1) == ALLOCATION_END);
+        CHECK(f.store.lowestFreeAddress(0, ALLOCATION_RANGE) == ALLOCATION_START);
+    }
+}
+
 TEST_CASE("SystemBStore reads and writes up to the limits of the memory", "[systemb][store]")
 {
     constexpr uint32_t LAST = START + SIZE - 1;

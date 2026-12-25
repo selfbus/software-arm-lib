@@ -7,6 +7,7 @@
  */
 
 #include "sblib/eib/systemb/store.h"
+#include <algorithm>
 #include <cstring>
 
 namespace
@@ -87,6 +88,90 @@ bool SystemBStore::setAllocationSize(const uint32_t tableIdx, const uint32_t siz
     }
     return writeBigEndian(layout.allocationSizeOffset + tableIdx * SystemBLayout::ALLOCATION_SIZE_LENGTH, size,
                           SystemBLayout::ALLOCATION_SIZE_LENGTH);
+}
+
+uint32_t SystemBStore::allocatedEnd(const uint32_t exceptIdx) const
+{
+    uint32_t end = layout.allocationStart;
+    for (uint32_t idx = 0; idx < TABLE_COUNT; idx++)
+    {
+        const uint32_t addr = tableAddr(idx);
+        const uint32_t size = allocationSize(idx);
+        if ((idx == exceptIdx) || (addr == 0) || (size == 0))
+        {
+            continue;
+        }
+
+        const uint64_t segmentEnd = static_cast<uint64_t>(addr) + size;
+        if (segmentEnd > end)
+        {
+            end = static_cast<uint32_t>(std::min<uint64_t>(segmentEnd, UINT32_MAX));
+        }
+    }
+    return end;
+}
+
+uint32_t SystemBStore::nextSegmentStart(const uint32_t address, const uint32_t exceptIdx) const
+{
+    uint32_t next = layout.allocationEnd;
+    for (uint32_t idx = 0; idx < TABLE_COUNT; idx++)
+    {
+        const uint32_t addr = tableAddr(idx);
+        if ((idx != exceptIdx) && (addr != 0) && (allocationSize(idx) != 0) && (addr >= address) && (addr < next))
+        {
+            next = addr;
+        }
+    }
+    return next;
+}
+
+bool SystemBStore::segmentFits(const uint32_t tableIdx, const uint32_t size, const uint32_t candidate) const
+{
+    // a candidate fits if it lies in the range, no other segment covers it and the gap up to the next segment
+    // (at most up to allocationEnd) is large enough
+    if ((candidate < layout.allocationStart) || (candidate > layout.allocationEnd) ||
+        (size > layout.allocationEnd - candidate))
+    {
+        return false;
+    }
+
+    for (uint32_t idx = 0; idx < TABLE_COUNT; idx++)
+    {
+        const uint64_t segmentStart = tableAddr(idx);
+        const uint64_t segmentEnd = segmentStart + allocationSize(idx);
+        if ((idx != tableIdx) && (segmentStart != 0) && (segmentEnd != segmentStart) && (segmentStart < candidate) &&
+            (segmentEnd > candidate))
+        {
+            return false;
+        }
+    }
+    return size <= nextSegmentStart(candidate, tableIdx) - candidate;
+}
+
+uint32_t SystemBStore::lowestFreeAddress(const uint32_t tableIdx, const uint32_t size) const
+{
+    // a segment starts at the start of the allocation range or directly behind another segment
+    uint32_t lowest = allocatedEnd(tableIdx);
+    if (segmentFits(tableIdx, size, layout.allocationStart))
+    {
+        return layout.allocationStart;
+    }
+
+    for (uint32_t idx = 0; idx < TABLE_COUNT; idx++)
+    {
+        const uint64_t segmentEnd = static_cast<uint64_t>(tableAddr(idx)) + allocationSize(idx);
+        if ((idx == tableIdx) || (tableAddr(idx) < layout.allocationStart) || (allocationSize(idx) == 0) ||
+            (segmentEnd >= lowest))
+        {
+            continue; // not in the range, free, or not below the best candidate
+        }
+
+        if (segmentFits(tableIdx, size, static_cast<uint32_t>(segmentEnd)))
+        {
+            lowest = static_cast<uint32_t>(segmentEnd);
+        }
+    }
+    return lowest;
 }
 
 uint32_t SystemBStore::mcbElements(const uint32_t tableIdx) const
