@@ -2,7 +2,6 @@
 #define SBLIB_KNX_USEREEPROM_BCU1_H_
 
 #include <sblib/eib/userEeprom.h>
-#include <sblib/bits.h>
 
 
 /**
@@ -62,7 +61,7 @@ public:
 
     void setOwnAddressInAddrTable(const uint16_t value) override
     {
-        const uint8_t address[] = {static_cast<uint8_t>(highByte(value)), static_cast<uint8_t>(lowByte(value))};
+        const uint8_t address[] = {static_cast<uint8_t>(value >> 8), static_cast<uint8_t>(value)};
         setField(addrTabOffset, address, sizeof(address));
     }
 

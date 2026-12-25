@@ -97,10 +97,11 @@ protected:
        :
         UserEepromBCU1(start, size, flashSize) {}
 
-    /// Writes a 16 bit field at @p offset from the start of the user EEPROM, low byte first
+    /// Writes a 16 bit field at @p offset from the start of the user EEPROM. The 16 bit system fields
+    /// are stored little-endian (low byte first), like their reference getters read them on the target.
     void setField16(const uint32_t offset, const uint16_t value)
     {
-        const uint8_t bytes[] = {static_cast<uint8_t>(lowByte(value)), static_cast<uint8_t>(highByte(value))};
+        const uint8_t bytes[] = {static_cast<uint8_t>(value), static_cast<uint8_t>(value >> 8)};
         setField(offset, bytes, sizeof(bytes));
     }
 
