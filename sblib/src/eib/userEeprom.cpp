@@ -135,6 +135,22 @@ uint16_t& UserEeprom::directAccess_16(const uint32_t index) const
     return reinterpret_cast<uint16_t&>(directAccess_8(index));
 }
 
+void UserEeprom::setField(const uint32_t offset, const uint8_t* src, const uint32_t count)
+{
+    if (!write(startAddr() + offset, src, count))
+    {
+        fatalError();
+    }
+}
+
+void UserEeprom::setField8(const uint32_t offset, const uint8_t value)
+{
+    if (!setUInt8(startAddr() + offset, value))
+    {
+        fatalError();
+    }
+}
+
 uint8_t& UserEeprom::operator[](uint32_t address) const
 {
     normalizeAddress(&address);
@@ -156,6 +172,13 @@ uint8_t UserEeprom::getUInt8(uint32_t address) const
         return 0;
     }
     return userEepromData[address];
+}
+
+bool UserEeprom::writeBlock(uint32_t address, const uint8_t* src, const uint32_t count)
+{
+    normalizeAddress(&address);
+    memcpy(userEepromData + address, src, count);
+    return true;
 }
 
 uint16_t UserEeprom::getUInt16(uint32_t address) const

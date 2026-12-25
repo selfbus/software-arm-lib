@@ -9,43 +9,54 @@
 #ifndef TEST_SBLIB_KNX_USEREEPROM_H_
 #define TEST_SBLIB_KNX_USEREEPROM_H_
 
-#include <sblib/eib/userEeprom.h>
+#include <sblib/eib/userEepromBCU1.h>
+#include <cstdint>
+#include <vector>
 
-
-class TestUserEeprom final : public UserEeprom
+/**
+ * The user EEPROM of a BCU1 with any start and size.
+ * @details The fields and setters are those of @ref UserEepromBCU1.
+ */
+class TestUserEeprom final : public UserEepromBCU1
 {
 public:
     TestUserEeprom() = delete;
-    using UserEeprom::UserEeprom;
-    //TestUserEeprom(unsigned int start, unsigned int size, unsigned int flashSize);
+
+    TestUserEeprom(const uint32_t start, const uint32_t size, const uint32_t flashSize) :
+        UserEepromBCU1(start, size, flashSize) {}
+
     using UserEeprom::findValidPage;
-
-    [[nodiscard]] uint8_t& optionReg() const override { return userEepromData[0]; }
-    [[nodiscard]] uint8_t& manuDataH() const override { return userEepromData[1]; }
-    [[nodiscard]] uint8_t& manuDataL() const override { return userEepromData[2]; }
-    [[nodiscard]] uint8_t& manufacturerH() const override { return userEepromData[3]; }
-    [[nodiscard]] uint8_t& manufacturerL() const override { return userEepromData[4]; }
-    [[nodiscard]] uint8_t& deviceTypeH() const override { return userEepromData[5]; }
-    [[nodiscard]] uint8_t& deviceTypeL() const override { return userEepromData[6]; }
-    [[nodiscard]] uint8_t& version() const override { return userEepromData[7]; }
-    [[nodiscard]] uint8_t& checkLimit() const override { return userEepromData[8]; }
-    [[nodiscard]] uint8_t& appPeiType() const override { return userEepromData[9]; }
-    [[nodiscard]] uint8_t& syncRate() const override { return userEepromData[10]; }
-    [[nodiscard]] uint8_t& portCDDR() const override { return userEepromData[11]; }
-    [[nodiscard]] uint8_t& portADDR() const override { return userEepromData[12]; }
-    [[nodiscard]] uint8_t& runError() const override { return userEepromData[13]; }
-    [[nodiscard]] uint8_t& routeCnt() const override { return userEepromData[14]; }
-    [[nodiscard]] uint8_t& maxRetransmit() const override { return userEepromData[15]; }
-    [[nodiscard]] uint8_t& confDesc() const override { return userEepromData[16]; }
-    [[nodiscard]] uint8_t& assocTabPtr() const override { return userEepromData[17]; }
-    [[nodiscard]] uint8_t& commsTabPtr() const override { return userEepromData[18]; }
-    [[nodiscard]] uint8_t& usrInitPtr() const override { return userEepromData[19]; }
-    [[nodiscard]] uint8_t& usrProgPtr() const override { return userEepromData[20]; }
-
-    [[nodiscard]] uint8_t& addrTabSize() const override { return userEepromData[21]; }
-    [[nodiscard]] uint8_t* addrTab() const override { return &userEepromData[22]; }
 };
 
 
+/**
+ * @return All bytes of @p memory, read through its public getUInt8().
+ */
+inline std::vector<uint8_t> memoryContent(const Memory& memory)
+{
+    std::vector<uint8_t> bytes;
+    for (uint32_t address = memory.startAddr(); address <= memory.endAddr(); address++)
+    {
+        bytes.push_back(memory.getUInt8(address));
+    }
+    return bytes;
+}
+
+/**
+ * @return The addresses at which @p memory differs from @p before, a result of @ref memoryContent().
+ */
+inline std::vector<uint32_t> changedAddresses(const Memory& memory, const std::vector<uint8_t>& before)
+{
+    const std::vector<uint8_t> after = memoryContent(memory);
+    std::vector<uint32_t> addresses;
+    for (uint32_t index = 0; index < after.size(); index++)
+    {
+        if (after[index] != before[index])
+        {
+            addresses.push_back(memory.startAddr() + index);
+        }
+    }
+    return addresses;
+}
 
 #endif /* TEST_SBLIB_KNX_USEREEPROM_H_ */

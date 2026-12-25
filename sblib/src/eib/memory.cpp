@@ -53,5 +53,25 @@ bool Memory::inRange(const uint32_t start, const uint32_t end) const
             (end <= endAddr()));
 }
 
+bool Memory::setUInt8(const uint32_t address, const uint8_t value)
+{
+    return write(address, &value, sizeof(value));
+}
+
+bool Memory::write(const uint32_t address, const uint8_t* src, const uint32_t count)
+{
+    if (count == 0)
+    {
+        return true;
+    }
+
+    // inRange() also rejects a block that wraps around at the end of the address space
+    if (!inRange(address, address + count - 1))
+    {
+        return false;
+    }
+    return writeBlock(address, src, count);
+}
+
 
 /** @}*/

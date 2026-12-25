@@ -128,3 +128,61 @@ TEST_CASE("Memory overridden dummys", "[UserEeprom]")
         REQUIRE(testMemory.getUInt16(start) == 0);
     }
 }
+namespace
+{
+    constexpr uint32_t WRITE_TEST_START = 0x100; //!< start address of the memory of the write tests
+    constexpr uint32_t WRITE_TEST_SIZE = 256;    //!< size of the memory of the write tests
+    const uint8_t WRITE_TEST_DATA[] = {0x11, 0x22, 0x33};
+} // namespace
+
+TEST_CASE("Memory write passes an accessible block on to writeBlock", "[Memory]")
+{
+    TestMemory testMemory(WRITE_TEST_START, WRITE_TEST_SIZE);
+
+    REQUIRE(testMemory.write(WRITE_TEST_START, WRITE_TEST_DATA, sizeof(WRITE_TEST_DATA)));
+    CHECK(testMemory.writeBlockCalls == 1);
+    CHECK(testMemory.lastWriteAddress == WRITE_TEST_START);
+    CHECK(testMemory.lastWriteCount == sizeof(WRITE_TEST_DATA));
+    CHECK(testMemory.lastWriteFirstByte == WRITE_TEST_DATA[0]);
+
+    // the block ends at the last byte of the memory
+    const uint32_t lastBlockStart = testMemory.endAddr() + 1 - sizeof(WRITE_TEST_DATA);
+    REQUIRE(testMemory.write(lastBlockStart, WRITE_TEST_DATA, sizeof(WRITE_TEST_DATA)));
+    CHECK(testMemory.writeBlockCalls == 2);
+    CHECK(testMemory.lastWriteAddress == lastBlockStart);
+}
+
+TEST_CASE("Memory write rejects a block that isn't completely accessible", "[Memory]")
+{
+    TestMemory testMemory(WRITE_TEST_START, WRITE_TEST_SIZE);
+
+    CHECK_FALSE(testMemory.write(WRITE_TEST_START - 1, WRITE_TEST_DATA, sizeof(WRITE_TEST_DATA)));
+    CHECK_FALSE(testMemory.write(testMemory.endAddr() - 1, WRITE_TEST_DATA, sizeof(WRITE_TEST_DATA)));
+    CHECK_FALSE(testMemory.write(testMemory.endAddr() + 1, WRITE_TEST_DATA, sizeof(WRITE_TEST_DATA)));
+    // the block wraps around at the end of the address space and ends inside of the memory
+    CHECK_FALSE(testMemory.write(UINT32_MAX, WRITE_TEST_DATA, WRITE_TEST_START + 2));
+    CHECK(testMemory.writeBlockCalls == 0);
+}
+
+TEST_CASE("Memory write of 0 bytes is successful without writeBlock", "[Memory]")
+{
+    TestMemory testMemory(WRITE_TEST_START, WRITE_TEST_SIZE);
+
+    CHECK(testMemory.write(testMemory.endAddr() + 1, WRITE_TEST_DATA, 0));
+    CHECK(testMemory.writeBlockCalls == 0);
+}
+
+TEST_CASE("Memory setUInt8 writes one byte", "[Memory]")
+{
+    TestMemory testMemory(WRITE_TEST_START, WRITE_TEST_SIZE);
+
+    REQUIRE(testMemory.setUInt8(testMemory.endAddr(), 0x5A));
+    CHECK(testMemory.writeBlockCalls == 1);
+    CHECK(testMemory.lastWriteAddress == testMemory.endAddr());
+    CHECK(testMemory.lastWriteCount == 1);
+    CHECK(testMemory.lastWriteFirstByte == 0x5A);
+
+    CHECK_FALSE(testMemory.setUInt8(testMemory.endAddr() + 1, 0x5A));
+    CHECK_FALSE(testMemory.setUInt8(WRITE_TEST_START - 1, 0x5A));
+    CHECK(testMemory.writeBlockCalls == 1);
+}

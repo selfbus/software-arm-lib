@@ -367,7 +367,7 @@ bool PropertiesSYSTEMB::propertyValueWriteTelegram(const int objectIdx, const Pr
     {
         len = bcu->bus->telegramLen - 13;
         const int state = loadProperty(objectIdx, data, len);
-        bcu->userEeprom->loadState()[objectIdx] = state;
+        bcu->userEeprom->setLoadState(objectIdx, static_cast<uint8_t>(state));
         sendBuffer[12] = state;
         len = 1;
     }

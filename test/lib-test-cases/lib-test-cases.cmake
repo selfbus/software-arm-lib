@@ -33,4 +33,8 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/knx/test_memory.cpp
         src/knx/test_user_eeprom.h
         src/knx/test_user_eeprom.cpp
+        src/knx/test_user_eeprom_bcu1.cpp
+        src/knx/test_user_eeprom_bcu2.cpp
+        src/knx/test_user_eeprom_systemb.cpp
+        src/knx/test_user_ram.cpp
 )

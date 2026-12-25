@@ -68,6 +68,63 @@ public:
     [[nodiscard]] virtual uint8_t& addrTabSize() const = 0;
     [[nodiscard]] virtual uint8_t* addrTab() const = 0;
 
+    /// The setters write through @ref write and @ref setUInt8. Like the getters, they call @ref fatalError()
+    /// if the field isn't inside of the user EEPROM. They don't mark the user EEPROM as modified.
+
+    /**
+     * @brief Set the PEI type that the application program requires (AppPeiType).
+     * @param value  The new PEI type.
+     */
+    virtual void setAppPeiType(uint8_t value) = 0;
+
+    /**
+     * @brief Set the high byte of the software manufacturer (ManufacturerH).
+     * @param value  The new high byte.
+     */
+    virtual void setManufacturerH(uint8_t value) = 0;
+
+    /**
+     * @brief Set the low byte of the software manufacturer (ManufacturerL).
+     * @param value  The new low byte.
+     */
+    virtual void setManufacturerL(uint8_t value) = 0;
+
+    /**
+     * @brief Set the high byte of the device type (DeviceTypeH).
+     * @param value  The new high byte.
+     */
+    virtual void setDeviceTypeH(uint8_t value) = 0;
+
+    /**
+     * @brief Set the low byte of the device type (DeviceTypeL).
+     * @param value  The new low byte.
+     */
+    virtual void setDeviceTypeL(uint8_t value) = 0;
+
+    /**
+     * @brief Set the software version (Version).
+     * @param value  The new version.
+     */
+    virtual void setVersion(uint8_t value) = 0;
+
+    /**
+     * @brief Set the port A DDR settings (PortADDR).
+     * @param value  The new port A DDR settings.
+     */
+    virtual void setPortADDR(uint8_t value) = 0;
+
+    /**
+     * @brief Set the runtime error flags (RunError).
+     * @param value  The new runtime error flags.
+     */
+    virtual void setRunError(uint8_t value) = 0;
+
+    /**
+     * @brief Set the own individual address in the first entry of the address table (high byte first).
+     * @param value  The new individual address.
+     */
+    virtual void setOwnAddressInAddrTable(uint16_t value) = 0;
+
     /**
      * Access the user EEPROM like an ordinary array.
      *
@@ -127,6 +184,12 @@ protected:
     [[nodiscard]] uint8_t* findValidPage() const;
 
     /**
+     * @copydoc Memory::writeBlock
+     * @note Doesn't mark the user EEPROM as modified, the caller does it with @ref modified.
+     */
+    [[nodiscard]] bool writeBlock(uint32_t address, const uint8_t* src, uint32_t count) override;
+
+    /**
      * @brief Access the internal @ref userEepromData array directly by raw index, without
      *        any @ref startAddress offset subtraction.
      *
@@ -166,6 +229,25 @@ protected:
      * @warning This method is intended for internal use only.
      */
     [[nodiscard]] uint16_t& directAccess_16(uint32_t index) const;
+
+    /**
+     * @brief Write @p count bytes at @p offset from the start of the user EEPROM, the helper of the setters.
+     *
+     * @param offset  Offset of the first byte from @ref startAddress
+     * @param src     Source buffer with at least @p count bytes
+     * @param count   Number of bytes to write
+     * @note Calls @ref fatalError() if the range isn't inside of the user EEPROM, like @ref directAccess_8().
+     */
+    void setField(uint32_t offset, const uint8_t* src, uint32_t count);
+
+    /**
+     * @brief Write one byte at @p offset from the start of the user EEPROM, the helper of the setters.
+     *
+     * @param offset  Offset of the byte from @ref startAddress
+     * @param value   New content
+     * @note Calls @ref fatalError() if the byte isn't inside of the user EEPROM, like @ref directAccess_8().
+     */
+    void setField8(uint32_t offset, uint8_t value);
 
     bool userEepromModified = false;
     uint32_t writeUserEepromTime = 0;

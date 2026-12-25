@@ -70,6 +70,28 @@ public:
     [[nodiscard]] virtual uint16_t getUInt16(uint32_t address) const = 0;
 
     /**
+     * @brief Sets a byte in the memory at given @ref address
+     *
+     * @param address   Address of the byte
+     * @param value     New content
+     * @return          True if @ref address is accessible and the byte was set, otherwise false
+     * @note @ref startAddress will be subtracted from @ref address
+     */
+    [[nodiscard]] bool setUInt8(uint32_t address, uint8_t value);
+
+    /**
+     * @brief Copies @p count bytes from @p src to the memory at given @p address
+     *
+     * @param address   Address of the first byte to set
+     * @param src       Source buffer with at least @p count bytes
+     * @param count     Number of bytes to copy
+     * @return          True if the whole range is accessible and was copied, otherwise false and nothing is changed.
+     *                  A @p count of 0 changes nothing and is successful.
+     * @note @ref startAddress will be subtracted from @p address
+     */
+    [[nodiscard]] bool write(uint32_t address, const uint8_t* src, uint32_t count);
+
+    /**
      * Checks, if an @ref address is accessible in the memory
      *
      * @param address   Address to check for valid access
@@ -108,6 +130,16 @@ public:
     [[nodiscard]] uint32_t size() const;
 
 protected:
+    /**
+     * @brief Copies a block of bytes into the memory, the primitive of @ref write and @ref setUInt8
+     *
+     * @param address   Address of the first byte, @ref write has checked that the whole block is accessible
+     * @param src       Buffer of the caller, provides @p count bytes
+     * @param count     Number of bytes to write, at least 1
+     * @return          True if the block was written, otherwise false
+     */
+    [[nodiscard]] virtual bool writeBlock(uint32_t address, const uint8_t* src, uint32_t count) = 0;
+
     uint32_t startAddress; //!< virtual start address of the memory
     uint32_t endAddress;   //!< virtual end address of the memory
     uint32_t sizeTotal;    //!< size in bytes of the memory

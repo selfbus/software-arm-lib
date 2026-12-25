@@ -14,6 +14,8 @@ public:
 
     [[nodiscard]] uint16_t& addrTabAddr() const override { return directAccess_16(addrTabAddrOffset); }
     [[nodiscard]] uint16_t& assocTabAddr() const override { return directAccess_16(assocTabAddrOffset); }
+    void setAddrTabAddr(const uint16_t value) override { setField16(addrTabAddrOffset, value); }
+    void setAssocTabAddr(const uint16_t value) override { setField16(assocTabAddrOffset, value); }
     [[nodiscard]] virtual uint8_t* addrTabMcb() const { return &directAccess_8(addrTabMcbOffset); }
     [[nodiscard]] virtual uint8_t* assocTabMcb() const { return &directAccess_8(assocTabMcbOffset); }
     [[nodiscard]] virtual uint8_t* commsTabMcb() const { return &directAccess_8(commsTabMcbOffset); }
