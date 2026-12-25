@@ -44,6 +44,16 @@ Gaps in the register blocks are named `gap_<offset>` (the offset in hex). The on
 IOCON block (offset 0x004), which the library uses. There are no compatibility names for the removed ones; code that
 uses them does not compile.
 
+`SystemCoreClockUpdate()` computes some cases differently from the NXP version:
+
+- Watchdog oscillator as clock source: frequencies from UM10398 Table 13 (0.6 to 4.6 MHz, FREQSEL 0 gives 0); the
+  NXP table went from 0.4 to 3.4 MHz.
+- `SYSPLLCLKSEL` = 2 is reserved (Table 16) and gives 0; the NXP version read it as the watchdog oscillator.
+- The bypass bits in `SYSPLLCTRL` (0x180) are not evaluated; Table 10 lists bits 31:7 as reserved.
+- `SYSAHBCLKDIV` = 0 gives `SystemCoreClock` = 0 (system clock disabled, Table 20) instead of a division by zero.
+
+With the setting of `SystemInit()` both versions give 48 MHz.
+
 ## Supported Architectures
 
 The build supports multiple target architectures via the `CMSIS_ARCHITECTURE` cache variable:
