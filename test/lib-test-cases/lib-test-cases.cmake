@@ -27,6 +27,7 @@ set(SBLIB_LIB_TEST_CASES_SRC
         src/test_prot_apci.cpp
         src/test_prot_app_program.cpp
         src/test_prot_tlayer4.cpp
+        src/test_systemb_property_object_list.cpp
         src/test_systemb_store.cpp
         src/timeout_test.cpp
         src/test_hashing_testcases.h
