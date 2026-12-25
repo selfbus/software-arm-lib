@@ -23,16 +23,16 @@ namespace
 
     constexpr PropertyEntry DEVICE_PROPERTIES[] =
     {
-        {Pid::ObjectType, Pdt::UnsignedInt, ACCESS_RO, 0, 0},
-        {Pid::SerialNumber, Pdt::Generic06, ACCESS_RO, 0, 0},
+        {PID_OBJECT_TYPE, PDT_UNSIGNED_INT, ACCESS_RO, 0, 0},
+        {PID_SERIAL_NUMBER, PDT_GENERIC_06, ACCESS_RO, 0, 0},
     };
 
     constexpr PropertyEntry IP_PROPERTIES[] =
     {
-        {Pid::ObjectType, Pdt::UnsignedInt, ACCESS_RO, 0, 0},
-        {static_cast<Pid>(PID_OF_THE_TEST), Pdt::Generic04, ACCESS_RW,
+        {PID_OBJECT_TYPE, PDT_UNSIGNED_INT, ACCESS_RO, 0, 0},
+        {static_cast<PropertyID>(PID_OF_THE_TEST), PDT_GENERIC_04, ACCESS_RW,
          PropertyEntry::WRITABLE_Msk | HANDLER_DATA, 0},
-        {Pid::Table, Pdt::UnsignedInt, ACCESS_RW, 0, 0}, // the write level is 3 but it is read only
+        {PID_TABLE, PDT_UNSIGNED_INT, ACCESS_RW, 0, 0}, // the write level is 3 but it is read only
     };
 
     /** Handler of the test: remembers the last call and answers with fixed values */
@@ -106,7 +106,7 @@ TEST_CASE("PropertyObjectList hands a value read to the handler of the object", 
 {
     ListFixture f;
 
-    REQUIRE(f.list.valueRead(IP_OBJECT, static_cast<Pid>(PID_OF_THE_TEST), 1, 2, f.response));
+    REQUIRE(f.list.valueRead(IP_OBJECT, static_cast<PropertyID>(PID_OF_THE_TEST), 1, 2, f.response));
 
     CHECK(f.ipHandler.calls == 1);
     CHECK(f.deviceHandler.calls == 0);
@@ -124,7 +124,7 @@ TEST_CASE("PropertyObjectList reads the current number of elements at the start 
 {
     ListFixture f;
 
-    REQUIRE(f.list.valueRead(IP_OBJECT, static_cast<Pid>(PID_OF_THE_TEST), 3, 0, f.response));
+    REQUIRE(f.list.valueRead(IP_OBJECT, static_cast<PropertyID>(PID_OF_THE_TEST), 3, 0, f.response));
 
     CHECK(f.ipHandler.calls == 0);
     CHECK(f.response.count == 1);
@@ -138,13 +138,13 @@ TEST_CASE("PropertyObjectList answers PID_OBJECT_TYPE from the object type", "[s
 {
     ListFixture f;
 
-    REQUIRE(f.list.valueRead(IP_OBJECT, Pid::ObjectType, 1, 1, f.response));
+    REQUIRE(f.list.valueRead(IP_OBJECT, PID_OBJECT_TYPE, 1, 1, f.response));
 
     CHECK(f.ipHandler.calls == 0);
     CHECK(f.response.length == 2);
     CHECK(f.value[0] == 0);
     CHECK(f.value[1] == static_cast<uint8_t>(InterfaceObjectType::KnxnetIpParameter));
-    CHECK_FALSE(f.list.valueRead(IP_OBJECT, Pid::ObjectType, 1, 2, f.response)); // there is one element only
+    CHECK_FALSE(f.list.valueRead(IP_OBJECT, PID_OBJECT_TYPE, 1, 2, f.response)); // there is one element only
 }
 
 // KNX 03_03_07 3.4.4.1: an object or a property that is not there is answered without elements
@@ -154,12 +154,12 @@ TEST_CASE("PropertyObjectList rejects an unknown object or property", "[systemb]
     const uint8_t data[1] = {0};
     PropertyDescription description{};
 
-    CHECK_FALSE(f.list.valueRead(NOT_THERE, Pid::ObjectType, 1, 1, f.response));
-    CHECK_FALSE(f.list.valueRead(IP_OBJECT, Pid::SerialNumber, 1, 1, f.response));
-    CHECK_FALSE(f.list.valueWrite(NOT_THERE, static_cast<Pid>(PID_OF_THE_TEST), 1, 1, data, 1, f.response));
-    CHECK_FALSE(f.list.descriptionRead(IP_OBJECT, Pid::SerialNumber, 0, description));
-    CHECK_FALSE(f.list.descriptionRead(IP_OBJECT, Pid::None, NOT_THERE, description));
-    CHECK(f.list.property(IP_OBJECT, Pid::SerialNumber) == nullptr);
+    CHECK_FALSE(f.list.valueRead(NOT_THERE, PID_OBJECT_TYPE, 1, 1, f.response));
+    CHECK_FALSE(f.list.valueRead(IP_OBJECT, PID_SERIAL_NUMBER, 1, 1, f.response));
+    CHECK_FALSE(f.list.valueWrite(NOT_THERE, static_cast<PropertyID>(PID_OF_THE_TEST), 1, 1, data, 1, f.response));
+    CHECK_FALSE(f.list.descriptionRead(IP_OBJECT, PID_SERIAL_NUMBER, 0, description));
+    CHECK_FALSE(f.list.descriptionRead(IP_OBJECT, PropertyObjectList::SELECT_BY_INDEX, NOT_THERE, description));
+    CHECK(f.list.property(IP_OBJECT, PID_SERIAL_NUMBER) == nullptr);
     CHECK(f.deviceHandler.calls == 0);
     CHECK(f.ipHandler.calls == 0);
 }
@@ -170,10 +170,11 @@ TEST_CASE("PropertyObjectList hands a write of a write enabled property to the h
     ListFixture f;
     const uint8_t data[4] = {0x01, 0x02, 0x03, 0x04};
 
-    CHECK_FALSE(f.list.valueWrite(IP_OBJECT, Pid::Table, 1, 1, data, sizeof(data), f.response));
+    CHECK_FALSE(f.list.valueWrite(IP_OBJECT, PID_TABLE, 1, 1, data, sizeof(data), f.response));
     CHECK(f.ipHandler.calls == 0);
 
-    REQUIRE(f.list.valueWrite(IP_OBJECT, static_cast<Pid>(PID_OF_THE_TEST), 1, 1, data, sizeof(data), f.response));
+    REQUIRE(f.list.valueWrite(IP_OBJECT, static_cast<PropertyID>(PID_OF_THE_TEST), 1, 1, data, sizeof(data),
+                              f.response));
     CHECK(f.ipHandler.calls == 1);
     CHECK(f.ipHandler.lastProperty->handlerControl() == HANDLER_DATA);
     CHECK(f.response.length == sizeof(data));
@@ -186,19 +187,19 @@ TEST_CASE("PropertyObjectList describes a property by its id or by its index", "
     ListFixture f;
     PropertyDescription description{};
 
-    REQUIRE(f.list.descriptionRead(IP_OBJECT, static_cast<Pid>(PID_OF_THE_TEST), 0, description));
-    CHECK(description.id == static_cast<Pid>(PID_OF_THE_TEST));
-    CHECK(description.type == (WRITE_ENABLE | static_cast<uint8_t>(Pdt::Generic04)));
+    REQUIRE(f.list.descriptionRead(IP_OBJECT, static_cast<PropertyID>(PID_OF_THE_TEST), 0, description));
+    CHECK(description.id == static_cast<PropertyID>(PID_OF_THE_TEST));
+    CHECK(description.type == (WRITE_ENABLE | static_cast<uint8_t>(PDT_GENERIC_04)));
     CHECK(description.maxElements == TEST_ELEMENTS);
     CHECK(description.access == ACCESS_RW);
 
-    REQUIRE(f.list.descriptionRead(IP_OBJECT, Pid::None, 2, description));
-    CHECK(description.id == Pid::Table);
-    CHECK(description.type == static_cast<uint8_t>(Pdt::UnsignedInt));
+    REQUIRE(f.list.descriptionRead(IP_OBJECT, PropertyObjectList::SELECT_BY_INDEX, 2, description));
+    CHECK(description.id == PID_TABLE);
+    CHECK(description.type == static_cast<uint8_t>(PDT_UNSIGNED_INT));
     CHECK(description.access == ACCESS_RO); // not write enabled: write level 0
 
-    REQUIRE(f.list.descriptionRead(0, Pid::None, 0, description));
-    CHECK(description.id == Pid::ObjectType);
+    REQUIRE(f.list.descriptionRead(0, PropertyObjectList::SELECT_BY_INDEX, 0, description));
+    CHECK(description.id == PID_OBJECT_TYPE);
     CHECK(description.maxElements == 1);
 }
 
@@ -213,9 +214,9 @@ TEST_CASE("PropertyObjectList treats an object without a handler as not there", 
     PropertyDescription description{};
     const uint8_t data[1] = {0};
 
-    CHECK_FALSE(list.valueRead(0, Pid::ObjectType, 1, 1, response));
-    CHECK_FALSE(list.valueRead(0, Pid::SerialNumber, 1, 0, response));
-    CHECK_FALSE(list.valueWrite(0, Pid::SerialNumber, 1, 1, data, sizeof(data), response));
-    CHECK_FALSE(list.descriptionRead(0, Pid::None, 0, description));
-    CHECK(list.property(0, Pid::ObjectType) == nullptr);
+    CHECK_FALSE(list.valueRead(0, PID_OBJECT_TYPE, 1, 1, response));
+    CHECK_FALSE(list.valueRead(0, PID_SERIAL_NUMBER, 1, 0, response));
+    CHECK_FALSE(list.valueWrite(0, PID_SERIAL_NUMBER, 1, 1, data, sizeof(data), response));
+    CHECK_FALSE(list.descriptionRead(0, PropertyObjectList::SELECT_BY_INDEX, 0, description));
+    CHECK(list.property(0, PID_OBJECT_TYPE) == nullptr);
 }

@@ -22,69 +22,15 @@
 #ifndef SBLIB_EIB_SYSTEMB_PROPERTY_OBJECT_LIST_H_
 #define SBLIB_EIB_SYSTEMB_PROPERTY_OBJECT_LIST_H_
 
+#include <sblib/eib/property_types.h>
 #include <cstdint>
-
-/**
- * @brief Property identifiers of the interface objects (KNX 03_07_03 v01.04.01 4.2 and 4.3).
- * @details Only the ones the System B core needs have a name, a handler may use any other value.
- */
-enum class Pid : uint8_t
-{
-    /// A_PropertyDescription_Read selects the property by its index (KNX 03_03_07 v02.01.01 3.4.3.1)
-    None = 0,
-    ObjectType = 1,         //!< PID_OBJECT_TYPE
-    LoadStateControl = 5,   //!< PID_LOAD_STATE_CONTROL
-    RunStateControl = 6,    //!< PID_RUN_STATE_CONTROL
-    TableReference = 7,     //!< PID_TABLE_REFERENCE
-    ServiceControl = 8,     //!< PID_SERVICE_CONTROL
-    FirmwareRevision = 9,   //!< PID_FIRMWARE_REVISION
-    SerialNumber = 11,      //!< PID_SERIAL_NUMBER
-    ManufacturerId = 12,    //!< PID_MANUFACTURER_ID
-    ProgramVersion = 13,    //!< PID_PROGRAM_VERSION
-    DeviceControl = 14,     //!< PID_DEVICE_CONTROL
-    OrderInfo = 15,         //!< PID_ORDER_INFO
-    PeiType = 16,           //!< PID_PEI_TYPE
-    PortConfiguration = 17, //!< PID_PORT_CONFIGURATION
-    Table = 23,             //!< PID_TABLE
-    Version = 25,           //!< PID_VERSION
-    McbTable = 27,          //!< PID_MCB_TABLE
-    ErrorCode = 28,         //!< PID_ERROR_CODE
-    RoutingCount = 51,      //!< PID_ROUTING_COUNT
-    MaxRetryCount = 52,     //!< PID_MAX_RETRY_COUNT
-    Progmode = 54,          //!< PID_PROGMODE
-    MaxApduLength = 56,     //!< PID_MAX_APDULENGTH
-    HardwareType = 78       //!< PID_HARDWARE_TYPE
-};
-
-/**
- * @brief Property data types (KNX 03_07_03 v01.04.01 4), the ones the System B core needs.
- */
-enum class Pdt : uint8_t
-{
-    Control = 0x00,      //!< PDT_CONTROL, 1 octet read, 10 octets written
-    UnsignedChar = 0x02, //!< PDT_UNSIGNED_CHAR
-    UnsignedInt = 0x04,  //!< PDT_UNSIGNED_INT
-    UnsignedLong = 0x09, //!< PDT_UNSIGNED_LONG
-    CharBlock = 0x0C,    //!< PDT_CHAR_BLOCK, the types below are numbers, sent with the most significant octet first
-    Generic01 = 0x11,    //!< PDT_GENERIC_01, the generic types up to Generic20 have 1 to 20 octets
-    Generic02 = 0x12,    //!< PDT_GENERIC_02
-    Generic04 = 0x14,    //!< PDT_GENERIC_04
-    Generic05 = 0x15,    //!< PDT_GENERIC_05
-    Generic06 = 0x16,    //!< PDT_GENERIC_06
-    Generic08 = 0x18,    //!< PDT_GENERIC_08
-    Generic10 = 0x1A,    //!< PDT_GENERIC_10
-    Generic20 = 0x24,    //!< PDT_GENERIC_20
-    Version = 0x30,      //!< PDT_VERSION
-    Bitset8 = 0x33,      //!< PDT_BITSET8
-    Enum8 = 0x35         //!< PDT_ENUM8
-};
 
 /**
  * @brief Octets of an element of the property data type @p type (KNX 03_07_03 v01.04.01 4), 0 for a type without a
  *        fixed size.
  * @details PDT_CONTROL has 1 octet when it is read; a write holds the 10 octets of a load event.
  */
-[[nodiscard]] uint8_t propertyTypeSize(Pdt type);
+[[nodiscard]] uint8_t propertyTypeSize(PropertyDataType type);
 
 /**
  * @brief Interface object types (KNX 03_07_03 v01.04.01 2.2), the ones the System B core and its users need.
@@ -108,11 +54,11 @@ enum class InterfaceObjectType : uint16_t
  */
 struct PropertyEntry
 {
-    Pid id;          //!< property identifier
-    Pdt type;        //!< data type
-    uint8_t access;  //!< read level in bit 7..4, write level in bit 3..0 (KNX 03_03_07 v02.01.01 3.4.3.1)
-    uint8_t control; //!< write enable flag, see WRITABLE_Msk, and data of the handler, see HANDLER_Msk
-    uint16_t value;  //!< data of the handler
+    PropertyID id;         //!< property identifier
+    PropertyDataType type; //!< data type
+    uint8_t access;        //!< read level in bit 7..4, write level in bit 3..0 (KNX 03_03_07 v02.01.01 3.4.3.1)
+    uint8_t control;       //!< write enable flag, see WRITABLE_Msk, and data of the handler, see HANDLER_Msk
+    uint16_t value;        //!< data of the handler
 
     static constexpr uint8_t WRITABLE_Msk = 0x80; //!< the property can be written
     static constexpr uint8_t HANDLER_Msk = 0x7F;  //!< bits of @ref control for the handler
@@ -146,7 +92,7 @@ struct PropertyResponse
  */
 struct PropertyDescription
 {
-    Pid id;               //!< property identifier
+    PropertyID id;        //!< property identifier
     uint8_t index;        //!< property_index, the position of the property in its object
     uint8_t type;         //!< write enable flag in bit 7 (WRITE_ENABLE_Msk), data type in bit 5..0
     uint16_t maxElements; //!< max_nr_of_elem
@@ -218,6 +164,9 @@ struct PropertyObject
 class PropertyObjectList final
 {
 public:
+    /// A_PropertyDescription_Read selects the property by its index (KNX 03_03_07 v02.01.01 3.4.3.1)
+    static constexpr PropertyID SELECT_BY_INDEX = static_cast<PropertyID>(0);
+
     /**
      * @param objects  the interface objects, the index in this array is the object index; must outlive the list
      * @param count    number of objects
@@ -227,7 +176,7 @@ public:
     PropertyObjectList& operator=(const PropertyObjectList&) = delete;
 
     /// @return the property @p id of the object @p objectIdx, nullptr if there is none
-    [[nodiscard]] const PropertyEntry* property(uint8_t objectIdx, Pid id) const;
+    [[nodiscard]] const PropertyEntry* property(uint8_t objectIdx, PropertyID id) const;
 
     /**
      * @brief A_PropertyValue_Read (KNX 03_03_07 v02.01.01 3.4.4.1).
@@ -235,25 +184,25 @@ public:
      *          larger @p count.
      * @return false if the object, the property or the elements are not there, the response then has no elements
      */
-    bool valueRead(uint8_t objectIdx, Pid id, uint8_t count, uint16_t start, PropertyResponse& response) const;
+    bool valueRead(uint8_t objectIdx, PropertyID id, uint8_t count, uint16_t start, PropertyResponse& response) const;
 
     /**
      * @brief A_PropertyValue_Write (KNX 03_03_07 v02.01.01 3.4.4.2) with the value @p data of the request.
      * @return false if the object or the property are not there, the property is not write enabled or the handler
      *         rejects the write; the response then has no elements
      */
-    bool valueWrite(uint8_t objectIdx, Pid id, uint8_t count, uint16_t start, const uint8_t* data, int dataLength,
-                    PropertyResponse& response) const;
+    bool valueWrite(uint8_t objectIdx, PropertyID id, uint8_t count, uint16_t start, const uint8_t* data,
+                    int dataLength, PropertyResponse& response) const;
 
     /**
      * @brief A_PropertyDescription_Read (KNX 03_03_07 v02.01.01 3.4.3.1) of the property @p id, or of the property at
-     *        the index @p index if @p id is Pid::None.
+     *        the index @p index if @p id is SELECT_BY_INDEX.
      * @details A property that is not write enabled has the write level 0. The description holds the index of the
      *          property also if it is selected by @p id: the spec allows the index of the request in the response,
      *          but asks new implementations for the correct one (3.4.3.1).
      * @return false if the object or the property are not there
      */
-    bool descriptionRead(uint8_t objectIdx, Pid id, uint8_t index, PropertyDescription& description) const;
+    bool descriptionRead(uint8_t objectIdx, PropertyID id, uint8_t index, PropertyDescription& description) const;
 
 private:
     /// @return the object @p objectIdx, nullptr if there is none or it has no handler

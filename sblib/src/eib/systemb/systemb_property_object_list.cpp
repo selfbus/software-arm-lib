@@ -44,27 +44,27 @@ namespace
     }
 } // namespace
 
-uint8_t propertyTypeSize(const Pdt type)
+uint8_t propertyTypeSize(const PropertyDataType type)
 {
     const auto value = static_cast<uint8_t>(type);
-    if ((type >= Pdt::Generic01) && (type <= Pdt::Generic20))
+    if ((type >= PDT_GENERIC_01) && (type <= PDT_GENERIC_20))
     {
-        return value - static_cast<uint8_t>(Pdt::Generic01) + 1;
+        return value - static_cast<uint8_t>(PDT_GENERIC_01) + 1;
     }
 
     switch (type)
     {
-        case Pdt::Control:
-        case Pdt::UnsignedChar:
-        case Pdt::Bitset8:
-        case Pdt::Enum8:
+        case PDT_CONTROL:
+        case PDT_UNSIGNED_CHAR:
+        case PDT_BITSET8:
+        case PDT_ENUM8:
             return sizeof(uint8_t);
 
-        case Pdt::UnsignedInt:
-        case Pdt::Version:
+        case PDT_UNSIGNED_INT:
+        case PDT_VERSION:
             return sizeof(uint16_t);
 
-        case Pdt::UnsignedLong:
+        case PDT_UNSIGNED_LONG:
             return sizeof(uint32_t);
 
         default:
@@ -98,10 +98,10 @@ const PropertyObject* PropertyObjectList::object(const uint8_t objectIdx) const
     return &objects[objectIdx];
 }
 
-const PropertyEntry* PropertyObjectList::property(const uint8_t objectIdx, const Pid id) const
+const PropertyEntry* PropertyObjectList::property(const uint8_t objectIdx, const PropertyID id) const
 {
     const PropertyObject* const interfaceObject = object(objectIdx);
-    if ((interfaceObject == nullptr) || (id == Pid::None))
+    if ((interfaceObject == nullptr) || (id == SELECT_BY_INDEX))
     {
         return nullptr;
     }
@@ -116,8 +116,8 @@ const PropertyEntry* PropertyObjectList::property(const uint8_t objectIdx, const
     return nullptr;
 }
 
-bool PropertyObjectList::valueRead(const uint8_t objectIdx, const Pid id, const uint8_t count, const uint16_t start,
-                                   PropertyResponse& response) const
+bool PropertyObjectList::valueRead(const uint8_t objectIdx, const PropertyID id, const uint8_t count,
+                                   const uint16_t start, PropertyResponse& response) const
 {
     const PropertyEntry* const entry = property(objectIdx, id);
     if (entry == nullptr)
@@ -126,7 +126,7 @@ bool PropertyObjectList::valueRead(const uint8_t objectIdx, const Pid id, const 
     }
 
     PropertyHandler* const handler = objects[objectIdx].handler;
-    const bool objectType = (id == Pid::ObjectType);
+    const bool objectType = (id == PID_OBJECT_TYPE);
     response.count = count;
     response.length = 0;
     if (start == 0)
@@ -164,8 +164,9 @@ bool PropertyObjectList::valueRead(const uint8_t objectIdx, const Pid id, const 
     return putUInt16(response, static_cast<uint16_t>(objects[objectIdx].objectType));
 }
 
-bool PropertyObjectList::valueWrite(const uint8_t objectIdx, const Pid id, const uint8_t count, const uint16_t start,
-                                    const uint8_t* data, const int dataLength, PropertyResponse& response) const
+bool PropertyObjectList::valueWrite(const uint8_t objectIdx, const PropertyID id, const uint8_t count,
+                                    const uint16_t start, const uint8_t* data, const int dataLength,
+                                    PropertyResponse& response) const
 {
     const PropertyEntry* const entry = property(objectIdx, id);
     if ((entry == nullptr) || !entry->writable())
@@ -178,7 +179,7 @@ bool PropertyObjectList::valueWrite(const uint8_t objectIdx, const Pid id, const
     return objects[objectIdx].handler->write(objectIdx, *entry, count, start, data, dataLength, response);
 }
 
-bool PropertyObjectList::descriptionRead(const uint8_t objectIdx, const Pid id, const uint8_t index,
+bool PropertyObjectList::descriptionRead(const uint8_t objectIdx, const PropertyID id, const uint8_t index,
                                          PropertyDescription& description) const
 {
     const PropertyObject* const interfaceObject = object(objectIdx);
@@ -188,7 +189,7 @@ bool PropertyObjectList::descriptionRead(const uint8_t objectIdx, const Pid id, 
     }
 
     const PropertyEntry* entry = property(objectIdx, id);
-    if ((id == Pid::None) && (index < interfaceObject->propertyCount))
+    if ((id == SELECT_BY_INDEX) && (index < interfaceObject->propertyCount))
     {
         entry = &interfaceObject->properties[index];
     }
@@ -212,7 +213,7 @@ bool PropertyObjectList::descriptionRead(const uint8_t objectIdx, const Pid id, 
     }
 
     description.maxElements = OBJECT_TYPE_ELEMENTS;
-    if (entry->id != Pid::ObjectType)
+    if (entry->id != PID_OBJECT_TYPE)
     {
         description.maxElements = interfaceObject->handler->maxElements(objectIdx, *entry);
     }
