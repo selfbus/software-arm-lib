@@ -112,6 +112,7 @@ set(SBLIB_KNX_SRC
         inc/sblib/eib/systemb.h
         inc/sblib/eib/systemb/layout.h
         inc/sblib/eib/systemb/persist.h
+        inc/sblib/eib/systemb/store.h
         inc/sblib/eib/types.h
         inc/sblib/eib/typesBCU1.h
         inc/sblib/eib/typesBCU2.h
@@ -165,6 +166,7 @@ set(SBLIB_KNX_SRC
         src/eib/property_types.cpp
         src/eib/serial_number.cpp
         src/eib/systemb.cpp
+        src/eib/systemb/systemb_store.cpp
         src/eib/userEeprom.cpp
         src/eib/userRam.cpp
 )
