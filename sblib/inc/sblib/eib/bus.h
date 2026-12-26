@@ -55,6 +55,7 @@ public:
     /**
      * Waits for a safe time to pause bus access, then pauses bus access.
      *
+     * @details Before @ref begin the bus is stopped: returns at once.
      * @param waitForTelegramSent - Whether to wait for an enqueued telegram to be sent or not.
      *                              When passing false, the enqueued telegram is sent out after resume().
      */
@@ -62,6 +63,8 @@ public:
 
     /**
      * Resume bus access after it had been paused.
+     *
+     * @details Before @ref begin without effect: the bus stays stopped.
      */
     void resume();
 
@@ -69,6 +72,8 @@ public:
      * End using the bus.
      *
      * This powers the bus off.
+     *
+     * @details Before @ref begin returns at once.
      */
     void end();
 
@@ -272,6 +277,7 @@ private:
     bool busy_wait_from_remote = false;     //!< remote side is busy, re-send telegram after 150bit time wait
     bool repeatTelegram = false;            //!< need to repeat last telegram sent
     uint8_t collisions = 0;                 //!< Number of collisions when sending @ref sendCurTelegram
+    bool stopped = true;                    //!< Stopped until @ref begin
 };
 
 
