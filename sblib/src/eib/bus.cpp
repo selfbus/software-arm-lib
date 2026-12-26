@@ -58,6 +58,7 @@ void Bus::begin(const uint16_t physicalAddress)
     rx_error = RX_OK;
     tx_error = TX_OK;
     sendCurTelegram = nullptr;
+    stopped = false;
     prepareForSending();
     //initialize bus-timer( e.g. defined as 16bit timer1)
     timer.setIRQPriority(InterruptPriority::highest); // ensure highest IRQ-priority for the Bus timer
@@ -116,6 +117,12 @@ void Bus::begin(const uint16_t physicalAddress)
 
 void Bus::pause(const bool waitForTelegramSent)
 {
+    // Before begin() no interrupt brings the bus to IDLE or ends the wait below, and the timer may have no clock
+    if (stopped)
+    {
+        return;
+    }
+
     auto paused = false;
 
     while (!paused)
@@ -147,7 +154,10 @@ void Bus::resume()
     // take the easy (and small) route.
 
     noInterrupts();
-    initState();
+    if (!stopped)
+    {
+        initState();
+    }
     interrupts();
 }
 
