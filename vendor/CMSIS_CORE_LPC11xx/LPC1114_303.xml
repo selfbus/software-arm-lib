@@ -1,5 +1,0 @@
-<directory>
- <chips chipVendor='NXP' >
-  <chip name='LPC1114_303' xml_file='LPC1114_303_part.xml' />
- </chips>
-</directory> 
