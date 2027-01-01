@@ -49,8 +49,22 @@ public:
 
     /**
      * End using the EIB bus coupling unit.
+     *
+     * @warning Not from an interrupt handler, e.g. of a bus voltage failure: @ref Bus::end and the flush of
+     *          @ref BcuDefault::end wait with WFI after they pause the bus. There only an interrupt of higher priority
+     *          ends the WFI, and the paused bus timer has none. Use @ref stopImmediately there.
      */
     virtual void end();
+
+    /**
+     * @brief Stop the BCU and the bus at once, e.g. in the interrupt of a bus voltage failure.
+     *
+     * @details Unlike @ref end it doesn't flush and never waits (@ref Bus::stopImmediately). Changes of the user memory
+     *          that aren't written yet are lost; a flush that this interrupts still ends, without starting the bus
+     *          again. @ref BcuDefault::loop does nothing until begin() starts the BCU and the bus again.
+     * @pre begin() was called.
+     */
+    void stopImmediately();
 
     /**
      * Test if the programming mode is active. This is also indicated

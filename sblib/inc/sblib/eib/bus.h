@@ -62,6 +62,8 @@ public:
 
     /**
      * Resume bus access after it had been paused.
+     *
+     * @details A bus stopped by @ref stopImmediately stays stopped, until @ref begin.
      */
     void resume();
 
@@ -71,6 +73,17 @@ public:
      * This powers the bus off.
      */
     void end();
+
+    /**
+     * @brief Stop the bus at once, e.g. on a bus voltage failure.
+     *
+     * @details Never waits and needs no interrupt, so it may interrupt a paused bus (@ref pause) or any state of the
+     *          bus: disables the bus timer interrupt and clears its pending flags, stops a pulse on the TX pin and
+     *          discards a telegram being received or sent. The bus stays stopped until @ref begin: @ref pause
+     *          doesn't wait for a pausable state, @ref resume doesn't start it again.
+     * @pre @ref begin was called. Callable from an interrupt handler of lower priority than the bus timer.
+     */
+    void stopImmediately();
 
     /**
      * The Bus processing loop. This is like the application's loop() function,
@@ -272,6 +285,7 @@ private:
     bool busy_wait_from_remote = false;     //!< remote side is busy, re-send telegram after 150bit time wait
     bool repeatTelegram = false;            //!< need to repeat last telegram sent
     uint8_t collisions = 0;                 //!< Number of collisions when sending @ref sendCurTelegram
+    bool stopped = false;                   //!< Stopped by @ref stopImmediately until @ref begin
 };
 
 

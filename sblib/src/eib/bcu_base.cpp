@@ -191,6 +191,12 @@ void BcuBase::end()
     bus->end();
 }
 
+void BcuBase::stopImmediately()
+{
+    enabled = false;
+    bus->stopImmediately();
+}
+
 bool BcuBase::programmingMode()
 {
     return (layerStatus() & BCU_STATUS_PROGRAMMING_MODE) == BCU_STATUS_PROGRAMMING_MODE;
